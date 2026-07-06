@@ -211,10 +211,6 @@ final class AppModel: ObservableObject {
         document.settings.incomeProfile.displayMode == .workTime ? "briefcase" : "clock"
     }
 
-    var isNaturalTimeMode: Bool {
-        document.settings.incomeProfile.displayMode == .naturalTime
-    }
-
     var displayModeHelp: String {
         document.settings.incomeProfile.displayMode == .workTime ? strings.workTimeMode : strings.naturalTimeMode
     }

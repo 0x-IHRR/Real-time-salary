@@ -103,12 +103,8 @@ struct DashboardView: View {
                 compactMetric(symbol: "timer", value: model.formattedSecondRate, tint: .secondary)
             }
 
-            statusLine(model.displayModeHelp, symbol: model.displayModeSymbolName, color: .secondary)
-
-            if model.isNaturalTimeMode {
-                quoteLine(strings.moneyQuote(moneyQuoteIndex))
-                    .transition(.opacity)
-            }
+            quoteLine(strings.moneyQuote(moneyQuoteIndex))
+                .transition(.opacity)
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -324,14 +320,47 @@ struct DashboardView: View {
     }
 
     private func quoteLine(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.secondary.opacity(0.86))
-            .multilineTextAlignment(.center)
-            .lineLimit(2)
-            .minimumScaleFactor(0.76)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 8)
+        HStack(spacing: 6) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color(red: 1.00, green: 0.82, blue: 0.18))
+                .accessibilityHidden(true)
+
+            Text(text)
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.00, green: 0.90, blue: 0.38),
+                            Color(red: 0.48, green: 0.92, blue: 1.00),
+                            Color(red: 0.76, green: 0.66, blue: 1.00)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.72)
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 42)
+        .background(
+            LinearGradient(
+                colors: [
+                    Color(red: 1.00, green: 0.73, blue: 0.12).opacity(0.16),
+                    Color(red: 0.20, green: 0.74, blue: 0.95).opacity(0.13),
+                    Color(red: 0.58, green: 0.35, blue: 1.00).opacity(0.14)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.white.opacity(0.18), lineWidth: 1)
+        )
     }
 }
 
