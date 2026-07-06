@@ -135,10 +135,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         popover.behavior = .transient
+        popover.animates = false
         popover.contentSize = size
         popover.contentViewController = contentViewController
 
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        let anchorRect = NSRect(
+            x: button.bounds.midX,
+            y: button.bounds.minY,
+            width: 1,
+            height: 1
+        )
+        popover.show(relativeTo: anchorRect, of: button, preferredEdge: .minY)
         self.popover = popover
     }
 
