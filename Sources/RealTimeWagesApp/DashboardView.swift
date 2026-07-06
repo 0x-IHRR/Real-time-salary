@@ -21,7 +21,7 @@ struct DashboardView: View {
             footer
         }
         .padding(10)
-        .frame(width: 276)
+        .frame(width: 276, height: 258, alignment: .top)
         .popoverGlassBackground()
         .alert(strings.clearPartTimeTitle, isPresented: $isShowingClearPartTimeConfirmation) {
             Button(strings.cancel, role: .cancel) {}
