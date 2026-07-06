@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let popover = NSPopover()
         popover.behavior = .transient
-        popover.contentSize = NSSize(width: 360, height: 420)
+        popover.contentSize = NSSize(width: 276, height: 258)
         popover.contentViewController = NSHostingController(rootView: dashboard)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         self.popover = popover
