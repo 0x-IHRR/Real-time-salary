@@ -57,6 +57,12 @@ struct AppStrings {
     var conversionRoute: String { text("Conversion", "换算路径") }
     var chooseCurrency: String { text("Choose currency", "选择法币") }
     var refreshExchangeRate: String { text("Refresh exchange rate", "刷新汇率") }
+    var currentResult: String { text("Current result", "当前结果") }
+    var ratePreview: String { text("Rate preview", "速率预览") }
+    var everySecond: String { text("Every second", "每秒") }
+    var calculationRule: String { text("Calculation rule", "计算规则") }
+    var naturalIncomeRule: String { text("Spread by calendar days and accrue through the full day", "按自然日摊分，全天持续累积") }
+    var workIncomeRule: String { text("Spread by scheduled workdays and accrue only during work hours", "按工作日与日程摊分，只在工时内累积") }
     var start: String { text("Start", "开始") }
     var end: String { text("End", "结束") }
     var lunch: String { text("Lunch", "午休") }

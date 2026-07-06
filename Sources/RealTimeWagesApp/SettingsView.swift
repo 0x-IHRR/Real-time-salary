@@ -115,7 +115,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .help(strings.period)
 
-                    Picker("", selection: $model.document.settings.incomeProfile.displayMode) {
+                    Picker("", selection: incomeDisplayModeBinding) {
                         Label(strings.displayMode(.naturalTime), systemImage: "clock").tag(DisplayMode.naturalTime)
                         Label(strings.displayMode(.workTime), systemImage: "briefcase").tag(DisplayMode.workTime)
                     }
@@ -125,13 +125,44 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
             }
 
-            settingsPanel(alignment: .center) {
-                Picker(strings.accrual, selection: $model.document.settings.incomeProfile.accrualMode) {
-                    Text(strings.accrualMode(.naturalCalendar)).tag(AccrualMode.naturalCalendar)
-                    Text(strings.accrualMode(.fixedAverage)).tag(AccrualMode.fixedAverage)
-                    Text(strings.accrualMode(.workday)).tag(AccrualMode.workday)
+            HStack(spacing: 10) {
+                incomePreviewCard(
+                    symbol: "chart.line.uptrend.xyaxis",
+                    title: strings.currentResult,
+                    value: model.formattedEarnedAmount
+                )
+                incomePreviewCard(
+                    symbol: "clock",
+                    title: strings.ratePreview,
+                    value: model.formattedHourlyRate
+                )
+                incomePreviewCard(
+                    symbol: "timer",
+                    title: strings.everySecond,
+                    value: model.formattedSecondRate
+                )
+            }
+
+            settingsPanel {
+                HStack(spacing: 10) {
+                    Image(systemName: model.displayModeSymbolName)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 34, height: 34)
+                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(strings.calculationRule)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                        Text(incomeRuleText)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.76)
+                    }
+
+                    Spacer(minLength: 0)
                 }
-                .pickerStyle(.segmented)
             }
         }
     }
@@ -375,6 +406,25 @@ struct SettingsView: View {
         }
     }
 
+    private func incomePreviewCard(symbol: String, title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+
+            Text(value)
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.62)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
+        .panelBackground(cornerRadius: 12)
+    }
+
     private func currencyPickerCard(symbol: String, title: String, selection: Binding<String>) -> some View {
         VStack(spacing: 6) {
             Label(title, systemImage: symbol)
@@ -455,6 +505,30 @@ struct SettingsView: View {
             get: { model.document.settings.currencySettings.displayCurrency },
             set: { model.setDisplayCurrency($0) }
         )
+    }
+
+    private var incomeDisplayModeBinding: Binding<DisplayMode> {
+        Binding(
+            get: { model.document.settings.incomeProfile.displayMode },
+            set: { mode in
+                model.document.settings.incomeProfile.displayMode = mode
+                switch mode {
+                case .naturalTime:
+                    model.document.settings.incomeProfile.accrualMode = .naturalCalendar
+                case .workTime:
+                    model.document.settings.incomeProfile.accrualMode = .workday
+                }
+            }
+        )
+    }
+
+    private var incomeRuleText: String {
+        switch model.document.settings.incomeProfile.displayMode {
+        case .naturalTime:
+            strings.naturalIncomeRule
+        case .workTime:
+            strings.workIncomeRule
+        }
     }
 
     private func previewSelectedEffect() {
