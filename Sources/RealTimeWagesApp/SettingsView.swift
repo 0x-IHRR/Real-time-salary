@@ -324,7 +324,7 @@ struct SettingsView: View {
 
                 settingsPanel(alignment: .center) {
                     Text(model.firstGoalSummary)
-                        .font(.system(.body, design: .rounded))
+                        .font(.body)
                     HStack {
                         Label("\(model.document.history.goalTriggerRecords.count)", systemImage: "target")
                         Label("\(model.document.history.reminderCreationRecords.count)", systemImage: "bell.badge")
@@ -363,7 +363,7 @@ struct SettingsView: View {
     private func metricInputCard(symbol: String, title: String, value: Binding<Decimal>) -> some View {
         settingsPanel {
             TextField(title, value: value, format: .number)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .textFieldStyle(.plain)
@@ -381,7 +381,7 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
             Picker(strings.chooseCurrency, selection: selection) {
                 ForEach(model.supportedFiatCurrencies, id: \.self) { currency in
-                    Text(currency).tag(currency)
+                    Text("\(model.currencySymbol(for: currency)) \(currency)").tag(currency)
                 }
             }
             .pickerStyle(.menu)
@@ -397,7 +397,7 @@ struct SettingsView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             Stepper("\(hour.wrappedValue):00", value: hour, in: 0...23)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .font(.system(size: 18, weight: .semibold))
                 .monospacedDigit()
         }
     }

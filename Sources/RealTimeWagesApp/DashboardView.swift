@@ -34,7 +34,7 @@ struct DashboardView: View {
                 .accessibilityHidden(true)
 
             Text(model.formattedEarnedAmount)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
@@ -117,7 +117,7 @@ struct DashboardView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.firstGoalProgressText)
-                    .font(.system(size: 23, weight: .bold, design: .rounded))
+                    .font(.system(size: 23, weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
                 Text(model.firstGoalTargetText)
@@ -145,7 +145,7 @@ struct DashboardView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.orange)
                 Text(model.reminderStateText)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
                 Spacer(minLength: 0)
@@ -168,7 +168,7 @@ struct DashboardView: View {
                 Image(systemName: "calendar")
                     .font(.system(size: 18, weight: .semibold))
                 Text(model.displayModeHelp)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }
@@ -218,7 +218,7 @@ struct DashboardView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(tint)
             Text(value)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)

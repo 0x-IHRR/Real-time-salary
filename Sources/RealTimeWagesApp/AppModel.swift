@@ -59,6 +59,10 @@ final class AppModel: ObservableObject {
         ["CNY", "USD", "EUR", "JPY", "GBP", "HKD", "SGD", "AUD", "CAD", "CHF"]
     }
 
+    func currencySymbol(for currency: String) -> String {
+        WageFormatter.symbol(for: currency)
+    }
+
     var currentBreakdown: EarningsBreakdown {
         breakdown(at: Date())
     }
