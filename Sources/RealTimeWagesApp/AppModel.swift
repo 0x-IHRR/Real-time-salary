@@ -22,6 +22,7 @@ final class AppModel: ObservableObject {
     private let partTimeController: PartTimeWorkController
     private let partTimeReporter: PartTimeWorkReporter
     private let formatter = WageFormatter()
+    private let menuBarTitleFormatter = MenuBarTitleFormatter()
     private var calendar: Calendar
 
     init(
@@ -109,7 +110,8 @@ final class AppModel: ObservableObject {
         let settings = document.settings.displaySettings
         let amount = currentBreakdown.earnedToday
         let currency = document.settings.currencySettings.displayCurrency
-        return formatter.format(amount: amount, currencyCode: currency, fractionDigits: settings.decimalPlaces)
+        let amountText = formatter.format(amount: amount, currencyCode: currency, fractionDigits: settings.decimalPlaces)
+        return menuBarTitleFormatter.title(amountText: amountText, settings: settings)
     }
 
     var preciseSummary: String {
