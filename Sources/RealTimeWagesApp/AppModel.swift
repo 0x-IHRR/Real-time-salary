@@ -13,6 +13,7 @@ final class AppModel: ObservableObject {
     }
     @Published var lastError: String?
     @Published var lastNotice: String?
+    @Published var earningsDisplayPeriod: EarningsDisplayPeriod = .day
     @Published private(set) var partTimeRevision: Int = 0
 
     private var autosaveEnabled = false
@@ -78,7 +79,7 @@ final class AppModel: ObservableObject {
     }
 
     var currentBreakdown: EarningsBreakdown {
-        breakdown(at: Date())
+        breakdown(at: Date(), period: earningsDisplayPeriod)
     }
 
     var isPartTimeTracking: Bool {
@@ -119,7 +120,8 @@ final class AppModel: ObservableObject {
         let currency = document.settings.currencySettings.displayCurrency
         let earned = formatter.format(amount: breakdown.earnedToday, currencyCode: currency, fractionDigits: 2)
         let hourly = formatter.format(amount: breakdown.perHour, currencyCode: currency, fractionDigits: 2)
-        return language == .english ? "Today: \(earned) · Hourly: \(hourly)" : "今日：\(earned) · 时薪：\(hourly)"
+        let period = strings.earningsDisplayPeriod(earningsDisplayPeriod)
+        return language == .english ? "\(period): \(earned) · Hourly: \(hourly)" : "\(period)：\(earned) · 时薪：\(hourly)"
     }
 
     var formattedEarnedAmount: String {
@@ -418,8 +420,19 @@ final class AppModel: ObservableObject {
         )
     }
 
-    private func breakdown(at date: Date) -> EarningsBreakdown {
-        convertedBreakdown(at: date, to: document.settings.currencySettings.displayCurrency) ?? rawBreakdown(at: date)
+    private func breakdown(at date: Date, period: EarningsDisplayPeriod = .day) -> EarningsBreakdown {
+        let daily = convertedBreakdown(at: date, to: document.settings.currencySettings.displayCurrency) ?? rawBreakdown(at: date)
+        let currency = document.settings.currencySettings.displayCurrency
+        guard let earned = periodEarnedAmount(at: date, period: period, currencyCode: currency) else {
+            return daily
+        }
+        return EarningsBreakdown(
+            earnedToday: earned,
+            perSecond: daily.perSecond,
+            perMinute: daily.perMinute,
+            perHour: daily.perHour,
+            currency: daily.currency
+        )
     }
 
     private func rawBreakdown(at date: Date) -> EarningsBreakdown {
@@ -485,6 +498,91 @@ final class AppModel: ObservableObject {
         } catch {
             return nil
         }
+    }
+
+    private func periodEarnedAmount(at date: Date, period: EarningsDisplayPeriod, currencyCode: String) -> Decimal? {
+        let rawAmount = rawPeriodEarnedAmount(at: date, period: period)
+        return convertAmount(
+            rawAmount,
+            from: document.settings.currencySettings.salaryCurrency,
+            to: currencyCode
+        )
+    }
+
+    private func rawPeriodEarnedAmount(at date: Date, period: EarningsDisplayPeriod) -> Decimal {
+        let todayStart = calendar.startOfDay(for: date)
+        guard let periodStart = dateInterval(for: period, containing: date)?.start else {
+            return rawBreakdown(at: date).earnedToday
+        }
+
+        var total: Decimal = 0
+        var cursor = periodStart
+        while cursor < todayStart {
+            total += fullDayEarningAmount(on: cursor)
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+            cursor = next
+        }
+
+        return total + rawBreakdown(at: date).earnedToday
+    }
+
+    private func dateInterval(for period: EarningsDisplayPeriod, containing date: Date) -> DateInterval? {
+        switch period {
+        case .day:
+            calendar.dateInterval(of: .day, for: date)
+        case .week:
+            calendar.dateInterval(of: .weekOfYear, for: date)
+        case .month:
+            calendar.dateInterval(of: .month, for: date)
+        case .year:
+            calendar.dateInterval(of: .year, for: date)
+        }
+    }
+
+    private func fullDayEarningAmount(on date: Date) -> Decimal {
+        let settings = document.settings
+        let profile = settings.incomeProfile
+        switch profile.accrualMode {
+        case .naturalCalendar:
+            switch profile.period {
+            case .monthly:
+                return divide(profile.amount, by: calendar.range(of: .day, in: .month, for: date)?.count ?? 30)
+            case .yearly:
+                return divide(profile.amount, by: daysInYear(containing: date))
+            }
+        case .fixedAverage:
+            switch profile.period {
+            case .monthly:
+                return divide(profile.amount, by: 30)
+            case .yearly:
+                return divide(profile.amount, by: 365)
+            }
+        case .workday:
+            guard settings.workSchedule.totalWorkSeconds(on: date, calendar: calendar) > 0 else { return 0 }
+            let workdays = settings.workSchedule.workdaysInPeriod(
+                for: profile.period,
+                containing: date,
+                calendar: calendar
+            )
+            return divide(profile.amount, by: workdays)
+        }
+    }
+
+    private func daysInYear(containing date: Date) -> Int {
+        guard
+            let year = calendar.dateInterval(of: .year, for: date),
+            let days = calendar.dateComponents([.day], from: year.start, to: year.end).day
+        else {
+            return 365
+        }
+        return days
+    }
+
+    private func divide(_ amount: Decimal, by divisor: Int) -> Decimal {
+        guard divisor > 0 else { return 0 }
+        return NSDecimalNumber(decimal: amount)
+            .dividing(by: NSDecimalNumber(value: divisor))
+            .decimalValue
     }
 
     private func refreshRatesIfNeeded() {
@@ -638,4 +736,13 @@ final class AppModel: ObservableObject {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
         return try? JSONDecoder().decode(PartialDocument.self, from: data).settings?.displaySettings?.language
     }
+}
+
+enum EarningsDisplayPeriod: String, CaseIterable, Identifiable {
+    case day
+    case week
+    case month
+    case year
+
+    var id: String { rawValue }
 }

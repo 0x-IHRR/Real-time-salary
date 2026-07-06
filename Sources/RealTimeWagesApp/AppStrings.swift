@@ -217,6 +217,15 @@ struct AppStrings {
         }
     }
 
+    func earningsDisplayPeriod(_ period: EarningsDisplayPeriod) -> String {
+        switch period {
+        case .day: day
+        case .week: week
+        case .month: month
+        case .year: year
+        }
+    }
+
     func displayMode(_ mode: DisplayMode) -> String {
         switch mode {
         case .naturalTime: natural

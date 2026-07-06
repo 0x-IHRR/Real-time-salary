@@ -9,7 +9,6 @@ struct DashboardView: View {
     private static let panelHeight: CGFloat = 118
 
     @State private var selectedTab: DashboardTab = .earnings
-    @State private var selectedSchedulePeriod: DashboardSchedulePeriod = .day
     @State private var isShowingClearPartTimeConfirmation = false
     @State private var moneyQuoteIndex = Int.random(in: 0..<8)
 
@@ -239,12 +238,12 @@ struct DashboardView: View {
             }
 
             HStack(spacing: 6) {
-                ForEach(DashboardSchedulePeriod.allCases) { period in
+                ForEach(EarningsDisplayPeriod.allCases) { period in
                     SegmentChip(
-                        title: schedulePeriodTitle(period),
-                        isSelected: selectedSchedulePeriod == period
+                        title: strings.earningsDisplayPeriod(period),
+                        isSelected: model.earningsDisplayPeriod == period
                     ) {
-                        selectedSchedulePeriod = period
+                        model.earningsDisplayPeriod = period
                     }
                 }
             }
@@ -352,18 +351,6 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, minHeight: 42)
     }
 
-    private func schedulePeriodTitle(_ period: DashboardSchedulePeriod) -> String {
-        switch period {
-        case .day:
-            strings.goalPeriod(.daily)
-        case .week:
-            strings.goalPeriod(.weekly)
-        case .month:
-            strings.goalPeriod(.monthly)
-        case .year:
-            strings.year
-        }
-    }
 }
 
 private struct DashboardTabButton: View {
@@ -410,15 +397,6 @@ enum DashboardTab: String, CaseIterable, Identifiable {
         case .system: "slider.horizontal.3"
         }
     }
-}
-
-private enum DashboardSchedulePeriod: String, CaseIterable, Identifiable {
-    case day
-    case week
-    case month
-    case year
-
-    var id: String { rawValue }
 }
 
 private extension View {
