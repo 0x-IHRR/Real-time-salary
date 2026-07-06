@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
+        model?.saveSilently()
     }
 
     @objc private func toggleDashboard() {
@@ -87,9 +88,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let hosting = NSHostingController(rootView: SettingsView(model: model))
+        let hosting = NSHostingController(rootView: SettingsView(model: model) { [weak self, weak model] in
+            guard let model else { return }
+            self?.settingsWindow?.title = model.strings.settingsWindowTitle
+        })
         let window = NSWindow(contentViewController: hosting)
-        window.title = "Real-Time Wages Settings"
+        window.title = model.strings.settingsWindowTitle
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.center()
@@ -121,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateTitle() {
-        statusItem?.button?.title = model?.statusTitle ?? "Real-Time Wages"
+        statusItem?.button?.title = model?.statusTitle ?? AppStrings(language: .english).appName
     }
 
     private func showEffect(style: EffectStyle, title: String) {
@@ -159,16 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func effectText(style: EffectStyle, title: String) -> String {
-        switch style {
-        case .restrained:
-            return "\(title) reached"
-        case .celebration:
-            return "Goal reached: \(title)"
-        case .ritual:
-            return "Time to act: \(title)"
-        case .minimal:
-            return title
-        }
+        let language = model?.document.settings.displaySettings.language ?? .english
+        return AppStrings(language: language).effectText(style: style, title: title)
     }
 }
 

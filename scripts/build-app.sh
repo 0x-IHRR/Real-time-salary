@@ -9,11 +9,12 @@ BUILD_DIR="$ROOT_DIR/.build/app"
 APP_DIR="$BUILD_DIR/$APP_NAME.app"
 CONTENTS_DIR="$APP_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
+RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
 cd "$ROOT_DIR"
 swift build -c "$CONFIGURATION"
 
-mkdir -p "$MACOS_DIR"
+mkdir -p "$MACOS_DIR" "$RESOURCES_DIR/en.lproj" "$RESOURCES_DIR/zh-Hans.lproj"
 cp ".build/$CONFIGURATION/$APP_NAME" "$MACOS_DIR/$APP_NAME"
 
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST
@@ -29,6 +30,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
     <string>Real-Time Wages</string>
     <key>CFBundleDisplayName</key>
     <string>Real-Time Wages</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -44,5 +47,17 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+cat > "$RESOURCES_DIR/en.lproj/InfoPlist.strings" <<'STRINGS'
+CFBundleName = "Real-Time Wages";
+CFBundleDisplayName = "Real-Time Wages";
+NSRemindersUsageDescription = "Real-Time Wages creates reminders for goals you configure, such as saving a chosen amount after reaching an earning threshold.";
+STRINGS
+
+cat > "$RESOURCES_DIR/zh-Hans.lproj/InfoPlist.strings" <<'STRINGS'
+CFBundleName = "实时工资";
+CFBundleDisplayName = "实时工资";
+NSRemindersUsageDescription = "实时工资会为你配置的目标创建提醒，例如在收入达到门槛后提醒你存入指定金额。";
+STRINGS
 
 echo "Built $APP_DIR"

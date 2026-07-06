@@ -5,10 +5,16 @@ import RealTimeWagesCore
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var document: AppDocument
+    @Published var document: AppDocument {
+        didSet {
+            guard autosaveEnabled else { return }
+            saveSilently()
+        }
+    }
     @Published var lastError: String?
     @Published var lastNotice: String?
 
+    private var autosaveEnabled = false
     private let store: LocalStore
     private let reminderService: any ReminderCreating
     private let rateProvider: any ExchangeRateProviding
@@ -28,9 +34,25 @@ final class AppModel: ObservableObject {
         do {
             self.document = try store.load()
         } catch {
-            self.document = AppDocument()
-            self.lastError = "Failed to load settings: \(error.localizedDescription)"
+            let fallbackLanguage = Self.loadFallbackLanguage(from: store.fileURL) ?? .english
+            self.document = AppDocument(
+                settings: AppSettings(
+                    displaySettings: DisplaySettings(language: fallbackLanguage)
+                )
+            )
+            self.lastError = AppStrings(language: fallbackLanguage).loadSettingsFailed(error.localizedDescription)
         }
+        migrateLocalizedDefaults()
+        self.autosaveEnabled = true
+        saveSilently()
+    }
+
+    var language: AppLanguage {
+        document.settings.displaySettings.language
+    }
+
+    var strings: AppStrings {
+        AppStrings(language: language)
     }
 
     var currentBreakdown: EarningsBreakdown {
@@ -49,7 +71,7 @@ final class AppModel: ObservableObject {
         let currency = document.settings.currencySettings.displayCurrency
         let earned = formatter.format(amount: breakdown.earnedToday, currencyCode: currency, fractionDigits: 2)
         let hourly = formatter.format(amount: breakdown.perHour, currencyCode: currency, fractionDigits: 2)
-        return "Today: \(earned) · Hourly: \(hourly)"
+        return language == .english ? "Today: \(earned) · Hourly: \(hourly)" : "今日：\(earned) · 时薪：\(hourly)"
     }
 
     var formattedEarnedAmount: String {
@@ -61,11 +83,11 @@ final class AppModel: ObservableObject {
     }
 
     var formattedHourlyRate: String {
-        "\(formatter.format(amount: currentBreakdown.perHour, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 2))/h"
+        strings.hourlyRate(formatter.format(amount: currentBreakdown.perHour, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 2))
     }
 
     var formattedSecondRate: String {
-        "\(formatter.format(amount: currentBreakdown.perSecond, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 4))/s"
+        strings.secondRate(formatter.format(amount: currentBreakdown.perSecond, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 4))
     }
 
     var firstGoalProgress: Double {
@@ -82,7 +104,7 @@ final class AppModel: ObservableObject {
     }
 
     var firstGoalTargetText: String {
-        guard let goal = document.settings.goals.first else { return "No goal" }
+        guard let goal = document.settings.goals.first else { return strings.noGoal }
         let target = formatter.format(
             amount: goal.triggerAmount,
             currencyCode: document.settings.currencySettings.displayCurrency,
@@ -92,23 +114,23 @@ final class AppModel: ObservableObject {
     }
 
     var reminderStateText: String {
-        guard let goal = document.settings.goals.first else { return "Off" }
-        guard goal.reminderAction.enabled else { return "Off" }
+        guard let goal = document.settings.goals.first else { return strings.off }
+        guard goal.reminderAction.enabled else { return strings.off }
         switch goal.reminderAction.timing {
         case .immediate:
-            return "Now"
+            return strings.now
         case .todayEvening:
             return "20:00"
         case .fixedTime:
             return String(format: "%02d:%02d", goal.reminderAction.fixedHour, goal.reminderAction.fixedMinute)
         case .none:
-            return "List"
+            return strings.list
         }
     }
 
     var reminderDetailText: String {
-        guard let goal = document.settings.goals.first else { return "No goal" }
-        return goal.reminderAction.enabled ? goal.destination : "Reminder disabled"
+        guard let goal = document.settings.goals.first else { return strings.noGoal }
+        return goal.reminderAction.enabled ? goal.destination : strings.reminderDisabled
     }
 
     var displayModeSymbolName: String {
@@ -116,7 +138,7 @@ final class AppModel: ObservableObject {
     }
 
     var displayModeHelp: String {
-        document.settings.incomeProfile.displayMode == .workTime ? "Work time mode" : "Natural time mode"
+        document.settings.incomeProfile.displayMode == .workTime ? strings.workTimeMode : strings.naturalTimeMode
     }
 
     var sparklineValues: [Double] {
@@ -127,7 +149,7 @@ final class AppModel: ObservableObject {
 
     var firstGoalSummary: String {
         guard let goal = document.settings.goals.first else {
-            return "No goal configured"
+            return strings.noGoalConfigured
         }
         let earnings = periodEarnings()
         let amount = earnings.amount(for: goal.period)
@@ -138,18 +160,30 @@ final class AppModel: ObservableObject {
     }
 
     func save() {
+        saveSilently()
+        lastNotice = strings.settingsSaved
+    }
+
+    func setLanguage(_ language: AppLanguage) {
+        let oldLanguage = document.settings.displaySettings.language
+        guard oldLanguage != language else { return }
+        document.settings.displaySettings.language = language
+        migrateLocalizedDefaults(from: oldLanguage, to: language)
+        save()
+    }
+
+    func saveSilently() {
         do {
             try store.save(document)
-            lastNotice = "Settings saved"
         } catch {
-            lastError = "Failed to save settings: \(error.localizedDescription)"
+            lastError = language == .english ? "Failed to save settings: \(error.localizedDescription)" : "保存设置失败：\(error.localizedDescription)"
         }
     }
 
     func refreshRates() {
         let settings = document.settings.currencySettings
         guard settings.salaryCurrency.uppercased() != settings.displayCurrency.uppercased() else {
-            lastNotice = "Same currency; no exchange rate needed"
+            lastNotice = strings.sameCurrency
             return
         }
         Task {
@@ -160,9 +194,9 @@ final class AppModel: ObservableObject {
                 )
                 document.exchangeRateSnapshot = snapshot
                 save()
-                lastNotice = "Exchange rate refreshed"
+                lastNotice = strings.exchangeRateRefreshed
             } catch {
-                lastError = "Exchange rate refresh failed: \(error.localizedDescription)"
+                lastError = language == .english ? "Exchange rate refresh failed: \(error.localizedDescription)" : "刷新汇率失败：\(error.localizedDescription)"
             }
         }
     }
@@ -171,9 +205,9 @@ final class AppModel: ObservableObject {
         do {
             try LoginLaunchService.setEnabled(document.settings.loginLaunchPreferred)
             save()
-            lastNotice = document.settings.loginLaunchPreferred ? "Login launch enabled" : "Login launch disabled"
+            lastNotice = document.settings.loginLaunchPreferred ? strings.loginLaunchEnabled : strings.loginLaunchDisabled
         } catch {
-            lastError = "Login launch update failed: \(error.localizedDescription)"
+            lastError = language == .english ? "Login launch update failed: \(error.localizedDescription)" : "更新登录启动失败：\(error.localizedDescription)"
         }
     }
 
@@ -226,7 +260,7 @@ final class AppModel: ObservableObject {
                     title: request.title,
                     createdAt: Date(),
                     success: result.success,
-                    message: result.message
+                    message: result.success ? strings.reminderCreated : strings.reminderFailed
                 )
             )
             save()
@@ -314,5 +348,79 @@ final class AppModel: ObservableObject {
 
         dates.append(end)
         return dates
+    }
+
+    private func migrateLocalizedDefaults() {
+        let target = document.settings.displaySettings.language
+        document.settings.displaySettings.labelText = localizedDefault(
+            current: document.settings.displaySettings.labelText,
+            english: "Today earned",
+            chinese: "今日已赚",
+            target: target
+        )
+        if !document.settings.goals.isEmpty {
+            migrateGoalDefaults(at: 0, target: target)
+        }
+    }
+
+    private func migrateLocalizedDefaults(from oldLanguage: AppLanguage, to newLanguage: AppLanguage) {
+        document.settings.displaySettings.labelText = localizedDefault(
+            current: document.settings.displaySettings.labelText,
+            english: "Today earned",
+            chinese: "今日已赚",
+            target: newLanguage
+        )
+        if !document.settings.goals.isEmpty {
+            migrateGoalDefaults(at: 0, target: newLanguage)
+        }
+    }
+
+    private func migrateGoalDefaults(at index: Int, target: AppLanguage) {
+        document.settings.goals[index].name = localizedDefault(
+            current: document.settings.goals[index].name,
+            english: "Saving goal",
+            chinese: "存钱目标",
+            target: target
+        )
+        document.settings.goals[index].destination = localizedDefault(
+            current: document.settings.goals[index].destination,
+            english: "Savings",
+            chinese: "储蓄账户",
+            target: target
+        )
+        document.settings.goals[index].reminderAction.titleTemplate = localizedDefault(
+            current: document.settings.goals[index].reminderAction.titleTemplate,
+            english: "Save {saveAmount} to {destination}",
+            chinese: "存 {saveAmount} 到 {destination}",
+            target: target
+        )
+        document.settings.goals[index].reminderAction.noteTemplate = localizedDefault(
+            current: document.settings.goals[index].reminderAction.noteTemplate,
+            english: "Goal reached: earned {triggerAmount}.",
+            chinese: "目标已达成：已赚到 {triggerAmount}。",
+            target: target
+        )
+    }
+
+    private func localizedDefault(current: String, english: String, chinese: String, target: AppLanguage) -> String {
+        guard current == english || current == chinese else { return current }
+        return target == .english ? english : chinese
+    }
+
+    private static func loadFallbackLanguage(from fileURL: URL) -> AppLanguage? {
+        struct PartialDocument: Decodable {
+            var settings: PartialSettings?
+        }
+
+        struct PartialSettings: Decodable {
+            var displaySettings: PartialDisplaySettings?
+        }
+
+        struct PartialDisplaySettings: Decodable {
+            var language: AppLanguage?
+        }
+
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        return try? JSONDecoder().decode(PartialDocument.self, from: data).settings?.displaySettings?.language
     }
 }

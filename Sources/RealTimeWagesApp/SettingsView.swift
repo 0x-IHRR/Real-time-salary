@@ -3,7 +3,12 @@ import RealTimeWagesCore
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    var onLanguageChange: () -> Void = {}
     @State private var selectedSection: SettingsSection = .income
+
+    private var strings: AppStrings {
+        model.strings
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -22,6 +27,9 @@ struct SettingsView: View {
             .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(width: 720, height: 520)
+        .onChange(of: model.document.settings.displaySettings.language) { _ in
+            onLanguageChange()
+        }
     }
 
     private var sidebar: some View {
@@ -29,7 +37,7 @@ struct SettingsView: View {
             ForEach(SettingsSection.allCases) { section in
                 IconRailButton(
                     symbolName: section.symbolName,
-                    label: section.title,
+                    label: strings.sectionTitle(section),
                     isSelected: selectedSection == section
                 ) {
                     selectedSection = section
@@ -51,16 +59,16 @@ struct SettingsView: View {
                 .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(selectedSection.title)
+                Text(strings.sectionTitle(selectedSection))
                     .font(.title2.weight(.semibold))
-                Text(selectedSection.caption)
+                Text(strings.sectionCaption(selectedSection))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Spacer()
 
-            IconOnlyButton(symbolName: "tray.and.arrow.down", label: "Save settings") {
+            IconOnlyButton(symbolName: "tray.and.arrow.down", label: strings.saveSettings) {
                 model.save()
             }
         }
@@ -89,33 +97,33 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 metricInputCard(
                     symbol: "dollarsign.circle",
-                    title: "Income",
+                    title: strings.income,
                     value: $model.document.settings.incomeProfile.amount
                 )
 
                 VStack(alignment: .leading, spacing: 10) {
                     Picker("", selection: $model.document.settings.incomeProfile.period) {
-                        Text("月").tag(IncomePeriod.monthly)
-                        Text("年").tag(IncomePeriod.yearly)
+                        Text(strings.incomePeriod(.monthly)).tag(IncomePeriod.monthly)
+                        Text(strings.incomePeriod(.yearly)).tag(IncomePeriod.yearly)
                     }
                     .pickerStyle(.segmented)
-                    .help("Income period")
+                    .help(strings.period)
 
                     Picker("", selection: $model.document.settings.incomeProfile.displayMode) {
-                        Label("自然", systemImage: "clock").tag(DisplayMode.naturalTime)
-                        Label("工时", systemImage: "briefcase").tag(DisplayMode.workTime)
+                        Label(strings.displayMode(.naturalTime), systemImage: "clock").tag(DisplayMode.naturalTime)
+                        Label(strings.displayMode(.workTime), systemImage: "briefcase").tag(DisplayMode.workTime)
                     }
                     .pickerStyle(.segmented)
-                    .help("Display mode")
+                    .help(strings.display)
                 }
                 .frame(maxWidth: .infinity)
             }
 
             settingsPanel {
-                Picker("Accrual", selection: $model.document.settings.incomeProfile.accrualMode) {
-                    Text("Natural").tag(AccrualMode.naturalCalendar)
-                    Text("Fixed").tag(AccrualMode.fixedAverage)
-                    Text("Workday").tag(AccrualMode.workday)
+                Picker(strings.accrual, selection: $model.document.settings.incomeProfile.accrualMode) {
+                    Text(strings.accrualMode(.naturalCalendar)).tag(AccrualMode.naturalCalendar)
+                    Text(strings.accrualMode(.fixedAverage)).tag(AccrualMode.fixedAverage)
+                    Text(strings.accrualMode(.workday)).tag(AccrualMode.workday)
                 }
                 .pickerStyle(.segmented)
             }
@@ -124,32 +132,40 @@ struct SettingsView: View {
 
     private var displaySection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            settingsPanel {
+                Picker(strings.languageTitle, selection: languageBinding) {
+                    Text(strings.english).tag(AppLanguage.english)
+                    Text(strings.chinese).tag(AppLanguage.simplifiedChinese)
+                }
+                .pickerStyle(.segmented)
+            }
+
             HStack(spacing: 12) {
                 settingsPanel {
                     Toggle(isOn: $model.document.settings.displaySettings.showLabel) {
-                        Label("Label", systemImage: "textformat")
+                        Label(strings.label, systemImage: "textformat")
                     }
                     Toggle(isOn: $model.document.settings.displaySettings.compactMode) {
-                        Label("Compact", systemImage: "rectangle.compress.vertical")
+                        Label(strings.compact, systemImage: "rectangle.compress.vertical")
                     }
-                    TextField("Label", text: $model.document.settings.displaySettings.labelText)
+                    TextField(strings.label, text: $model.document.settings.displaySettings.labelText)
                         .textFieldStyle(.roundedBorder)
                 }
 
                 settingsPanel {
                     Stepper(value: $model.document.settings.displaySettings.decimalPlaces, in: 0...2) {
-                        Label("\(model.document.settings.displaySettings.decimalPlaces)", systemImage: "number")
+                        Label("\(strings.decimals) \(model.document.settings.displaySettings.decimalPlaces)", systemImage: "number")
                     }
                     Stepper(value: $model.document.settings.displaySettings.refreshInterval, in: 1...60, step: 1) {
-                        Label("\(Int(model.document.settings.displaySettings.refreshInterval))s", systemImage: "timer")
+                        Label(strings.refreshInterval(Int(model.document.settings.displaySettings.refreshInterval)), systemImage: "timer")
                     }
                 }
             }
 
             HStack(spacing: 12) {
-                currencyCard(symbol: "banknote", title: "Salary", text: $model.document.settings.currencySettings.salaryCurrency)
-                currencyCard(symbol: "eye", title: "Display", text: $model.document.settings.currencySettings.displayCurrency)
-                IconOnlyButton(symbolName: "arrow.clockwise", label: "Refresh exchange rate") {
+                currencyCard(symbol: "banknote", title: strings.salary, text: $model.document.settings.currencySettings.salaryCurrency)
+                currencyCard(symbol: "eye", title: strings.display, text: $model.document.settings.currencySettings.displayCurrency)
+                IconOnlyButton(symbolName: "arrow.clockwise", label: strings.refreshExchangeRate) {
                     model.refreshRates()
                 }
             }
@@ -160,28 +176,28 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             settingsPanel {
                 HStack(spacing: 8) {
-                    weekdayChip("日", 1)
-                    weekdayChip("一", 2)
-                    weekdayChip("二", 3)
-                    weekdayChip("三", 4)
-                    weekdayChip("四", 5)
-                    weekdayChip("五", 6)
-                    weekdayChip("六", 7)
+                    weekdayChip(strings.weekday(1), 1)
+                    weekdayChip(strings.weekday(2), 2)
+                    weekdayChip(strings.weekday(3), 3)
+                    weekdayChip(strings.weekday(4), 4)
+                    weekdayChip(strings.weekday(5), 5)
+                    weekdayChip(strings.weekday(6), 6)
+                    weekdayChip(strings.weekday(7), 7)
                 }
             }
 
             HStack(spacing: 12) {
-                timeStepperCard(symbol: "sunrise", title: "Start", hour: $model.document.settings.workSchedule.start.hour)
-                timeStepperCard(symbol: "sunset", title: "End", hour: $model.document.settings.workSchedule.end.hour)
+                timeStepperCard(symbol: "sunrise", title: strings.start, hour: $model.document.settings.workSchedule.start.hour)
+                timeStepperCard(symbol: "sunset", title: strings.end, hour: $model.document.settings.workSchedule.end.hour)
             }
 
             settingsPanel {
                 Toggle(isOn: $model.document.settings.workSchedule.lunchBreakEnabled) {
-                    Label("Lunch", systemImage: "fork.knife")
+                    Label(strings.lunch, systemImage: "fork.knife")
                 }
                 HStack(spacing: 12) {
-                    Stepper("Start \(model.document.settings.workSchedule.lunchStart.hour):00", value: $model.document.settings.workSchedule.lunchStart.hour, in: 0...23)
-                    Stepper("End \(model.document.settings.workSchedule.lunchEnd.hour):00", value: $model.document.settings.workSchedule.lunchEnd.hour, in: 0...23)
+                    Stepper(strings.startHour(model.document.settings.workSchedule.lunchStart.hour), value: $model.document.settings.workSchedule.lunchStart.hour, in: 0...23)
+                    Stepper(strings.endHour(model.document.settings.workSchedule.lunchEnd.hour), value: $model.document.settings.workSchedule.lunchEnd.hour, in: 0...23)
                 }
             }
         }
@@ -192,49 +208,49 @@ struct SettingsView: View {
             if bindingForFirstGoal != nil {
                 settingsPanel {
                     Toggle(isOn: bindingForFirstGoal!.enabled) {
-                        Label("Enabled", systemImage: "power")
+                        Label(strings.enabled, systemImage: "power")
                     }
-                    TextField("Name", text: bindingForFirstGoal!.name)
+                    TextField(strings.name, text: bindingForFirstGoal!.name)
                         .textFieldStyle(.roundedBorder)
                     Picker("", selection: bindingForFirstGoal!.kind) {
-                        Label("Save", systemImage: "tray.and.arrow.down").tag(GoalKind.saving)
-                        Label("Reward", systemImage: "gift").tag(GoalKind.reward)
-                        Label("Win", systemImage: "rosette").tag(GoalKind.achievement)
+                        Label(strings.goalKind(.saving), systemImage: "tray.and.arrow.down").tag(GoalKind.saving)
+                        Label(strings.goalKind(.reward), systemImage: "gift").tag(GoalKind.reward)
+                        Label(strings.goalKind(.achievement), systemImage: "rosette").tag(GoalKind.achievement)
                     }
                     .pickerStyle(.segmented)
                 }
 
                 HStack(spacing: 12) {
-                    metricInputCard(symbol: "target", title: "Trigger", value: bindingForFirstGoal!.triggerAmount)
-                    metricInputCard(symbol: "tray.and.arrow.down", title: "Save", value: bindingForFirstGoal!.saveAmount)
+                    metricInputCard(symbol: "target", title: strings.trigger, value: bindingForFirstGoal!.triggerAmount)
+                    metricInputCard(symbol: "tray.and.arrow.down", title: strings.save, value: bindingForFirstGoal!.saveAmount)
                 }
 
                 settingsPanel {
-                    TextField("Destination", text: bindingForFirstGoal!.destination)
+                    TextField(strings.destination, text: bindingForFirstGoal!.destination)
                         .textFieldStyle(.roundedBorder)
                     Picker("", selection: bindingForFirstGoal!.period) {
-                        Text("日").tag(GoalPeriod.daily)
-                        Text("周").tag(GoalPeriod.weekly)
-                        Text("月").tag(GoalPeriod.monthly)
-                        Text("累计").tag(GoalPeriod.cumulative)
+                        Text(strings.goalPeriod(.daily)).tag(GoalPeriod.daily)
+                        Text(strings.goalPeriod(.weekly)).tag(GoalPeriod.weekly)
+                        Text(strings.goalPeriod(.monthly)).tag(GoalPeriod.monthly)
+                        Text(strings.goalPeriod(.cumulative)).tag(GoalPeriod.cumulative)
                     }
                     .pickerStyle(.segmented)
                     Toggle(isOn: bindingForFirstGoal!.isRepeating) {
-                        Label("Repeat", systemImage: "repeat")
+                        Label(strings.repeatAction, systemImage: "repeat")
                     }
-                    Picker("Backfill", selection: bindingForFirstGoal!.backfillPolicy) {
-                        Text("Merged").tag(BackfillPolicy.merged)
-                        Text("Complete").tag(BackfillPolicy.complete)
-                        Text("Recent").tag(BackfillPolicy.recentOnly)
+                    Picker(strings.backfill, selection: bindingForFirstGoal!.backfillPolicy) {
+                        Text(strings.backfillPolicy(.merged)).tag(BackfillPolicy.merged)
+                        Text(strings.backfillPolicy(.complete)).tag(BackfillPolicy.complete)
+                        Text(strings.backfillPolicy(.recentOnly)).tag(BackfillPolicy.recentOnly)
                     }
                 }
 
                 settingsPanel {
-                    Picker("Effect", selection: bindingForFirstGoal!.effectStyle) {
-                        Label("Calm", systemImage: "sparkle").tag(EffectStyle.restrained)
-                        Label("Party", systemImage: "party.popper").tag(EffectStyle.celebration)
-                        Label("Act", systemImage: "hand.tap").tag(EffectStyle.ritual)
-                        Label("Quiet", systemImage: "speaker.slash").tag(EffectStyle.minimal)
+                    Picker(strings.effect, selection: bindingForFirstGoal!.effectStyle) {
+                        Label(strings.effectStyle(.restrained), systemImage: "sparkle").tag(EffectStyle.restrained)
+                        Label(strings.effectStyle(.celebration), systemImage: "party.popper").tag(EffectStyle.celebration)
+                        Label(strings.effectStyle(.ritual), systemImage: "hand.tap").tag(EffectStyle.ritual)
+                        Label(strings.effectStyle(.minimal), systemImage: "speaker.slash").tag(EffectStyle.minimal)
                     }
                 }
             }
@@ -246,25 +262,25 @@ struct SettingsView: View {
             if bindingForFirstGoal != nil {
                 settingsPanel {
                     Toggle(isOn: bindingForFirstGoal!.reminderAction.enabled) {
-                        Label("Reminder", systemImage: "bell.badge")
+                        Label(strings.reminder, systemImage: "bell.badge")
                     }
-                    Picker("Time", selection: bindingForFirstGoal!.reminderAction.timing) {
-                        Text("Now").tag(ReminderTiming.immediate)
+                    Picker(strings.time, selection: bindingForFirstGoal!.reminderAction.timing) {
+                        Text(strings.reminderTiming(.immediate)).tag(ReminderTiming.immediate)
                         Text("20:00").tag(ReminderTiming.todayEvening)
-                        Text("Fixed").tag(ReminderTiming.fixedTime)
-                        Text("List").tag(ReminderTiming.none)
+                        Text(strings.reminderTiming(.fixedTime)).tag(ReminderTiming.fixedTime)
+                        Text(strings.reminderTiming(.none)).tag(ReminderTiming.none)
                     }
                     .pickerStyle(.segmented)
                     HStack(spacing: 12) {
-                        Stepper("Hour \(bindingForFirstGoal!.reminderAction.fixedHour.wrappedValue)", value: bindingForFirstGoal!.reminderAction.fixedHour, in: 0...23)
-                        Stepper("Min \(bindingForFirstGoal!.reminderAction.fixedMinute.wrappedValue)", value: bindingForFirstGoal!.reminderAction.fixedMinute, in: 0...59)
+                        Stepper(strings.hour(bindingForFirstGoal!.reminderAction.fixedHour.wrappedValue), value: bindingForFirstGoal!.reminderAction.fixedHour, in: 0...23)
+                        Stepper(strings.minute(bindingForFirstGoal!.reminderAction.fixedMinute.wrappedValue), value: bindingForFirstGoal!.reminderAction.fixedMinute, in: 0...59)
                     }
                 }
 
                 settingsPanel {
-                    TextField("Title template", text: bindingForFirstGoal!.reminderAction.titleTemplate)
+                    TextField(strings.titleTemplate, text: bindingForFirstGoal!.reminderAction.titleTemplate)
                         .textFieldStyle(.roundedBorder)
-                    TextField("Note template", text: bindingForFirstGoal!.reminderAction.noteTemplate)
+                    TextField(strings.noteTemplate, text: bindingForFirstGoal!.reminderAction.noteTemplate)
                         .textFieldStyle(.roundedBorder)
                 }
             }
@@ -276,10 +292,10 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 settingsPanel {
                     Toggle(isOn: $model.document.settings.loginLaunchPreferred) {
-                        Label("Login", systemImage: "poweron")
+                        Label(strings.login, systemImage: "poweron")
                     }
                     Toggle(isOn: $model.document.settings.quietMode) {
-                        Label("Quiet", systemImage: "speaker.slash")
+                        Label(strings.quiet, systemImage: "speaker.slash")
                     }
                 }
 
@@ -295,9 +311,9 @@ struct SettingsView: View {
             }
 
             HStack(spacing: 10) {
-                IconOnlyButton(symbolName: "tray.and.arrow.down", label: "Save settings") { model.save() }
-                IconOnlyButton(symbolName: "power", label: "Apply login launch") { model.applyLoginLaunchPreference() }
-                IconOnlyButton(symbolName: "arrow.clockwise", label: "Evaluate goals") { model.evaluateGoalsNow(showEffect: { _, _ in }) }
+                IconOnlyButton(symbolName: "tray.and.arrow.down", label: strings.saveSettings) { model.save() }
+                IconOnlyButton(symbolName: "power", label: strings.applyLoginLaunch) { model.applyLoginLaunchPreference() }
+                IconOnlyButton(symbolName: "arrow.clockwise", label: strings.evaluateGoals) { model.evaluateGoalsNow(showEffect: { _, _ in }) }
             }
 
             if let notice = model.lastNotice {
@@ -378,9 +394,16 @@ struct SettingsView: View {
             set: { model.document.settings.goals[0] = $0 }
         )
     }
+
+    private var languageBinding: Binding<AppLanguage> {
+        Binding(
+            get: { model.document.settings.displaySettings.language },
+            set: { model.setLanguage($0) }
+        )
+    }
 }
 
-private enum SettingsSection: String, CaseIterable, Identifiable {
+enum SettingsSection: String, CaseIterable, Identifiable {
     case income
     case display
     case schedule
@@ -389,28 +412,6 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     case system
 
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .income: "Income"
-        case .display: "Display"
-        case .schedule: "Schedule"
-        case .goal: "Goal"
-        case .reminder: "Reminder"
-        case .system: "System"
-        }
-    }
-
-    var caption: String {
-        switch self {
-        case .income: "Amount, period, and calculation mode"
-        case .display: "Menu bar compactness, precision, and currency"
-        case .schedule: "Work days, hours, and lunch break"
-        case .goal: "Threshold, saving action, repetition, and effect"
-        case .reminder: "Reminder content and timing"
-        case .system: "Launch, quiet mode, history, and actions"
-        }
-    }
 
     var symbolName: String {
         switch self {

@@ -43,8 +43,8 @@ public struct ReminderAction: Codable, Equatable, Sendable {
 
     public init(
         enabled: Bool = true,
-        titleTemplate: String = "存 {saveAmount} 到 {destination}",
-        noteTemplate: String = "目标已达成：已赚到 {triggerAmount}。",
+        titleTemplate: String = "Save {saveAmount} to {destination}",
+        noteTemplate: String = "Goal reached: earned {triggerAmount}.",
         timing: ReminderTiming = .todayEvening,
         fixedHour: Int = 20,
         fixedMinute: Int = 0
@@ -105,11 +105,11 @@ public struct Goal: Codable, Equatable, Identifiable, Sendable {
 
     public static func defaultSavingGoal(now: Date = Date()) -> Goal {
         Goal(
-            name: "存钱目标",
+            name: "Saving goal",
             kind: .saving,
             triggerAmount: Decimal(500),
             saveAmount: Decimal(100),
-            destination: "储蓄账户",
+            destination: "Savings",
             period: .daily,
             isRepeating: false,
             backfillPolicy: .merged,

@@ -9,6 +9,10 @@ struct DashboardView: View {
 
     @State private var selectedTab: DashboardTab = .earnings
 
+    private var strings: AppStrings {
+        model.strings
+    }
+
     var body: some View {
         VStack(spacing: 8) {
             header
@@ -34,11 +38,11 @@ struct DashboardView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
-                .accessibilityLabel("Today earned \(model.formattedEarnedAmount)")
+                .accessibilityLabel("\(strings.todayEarned) \(model.formattedEarnedAmount)")
 
             Spacer(minLength: 0)
 
-            IconOnlyButton(symbolName: "arrow.clockwise", label: "Evaluate goals", action: onEvaluateGoals)
+            IconOnlyButton(symbolName: "arrow.clockwise", label: strings.evaluateGoals, action: onEvaluateGoals)
         }
         .frame(height: 28)
     }
@@ -48,7 +52,7 @@ struct DashboardView: View {
             ForEach(DashboardTab.allCases) { tab in
                 DashboardTabButton(
                     symbolName: tab.symbolName,
-                    label: tab.title,
+                    label: strings.dashboardTitle(tab),
                     isSelected: selectedTab == tab
                 ) {
                     selectedTab = tab
@@ -170,10 +174,10 @@ struct DashboardView: View {
             }
 
             HStack(spacing: 6) {
-                SegmentChip(title: "日", isSelected: true) {}
-                SegmentChip(title: "周", isSelected: false) {}
-                SegmentChip(title: "月", isSelected: false) {}
-                SegmentChip(title: "年", isSelected: false) {}
+                SegmentChip(title: strings.goalPeriod(.daily), isSelected: true) {}
+                SegmentChip(title: strings.goalPeriod(.weekly), isSelected: false) {}
+                SegmentChip(title: strings.goalPeriod(.monthly), isSelected: false) {}
+                SegmentChip(title: strings.year, isSelected: false) {}
             }
         }
         .frame(height: 92, alignment: .topLeading)
@@ -193,7 +197,7 @@ struct DashboardView: View {
             } else if let error = model.lastError {
                 statusLine(error, symbol: "exclamationmark.triangle", color: .orange)
             } else {
-                statusLine("Ready", symbol: "checkmark.circle", color: .secondary)
+                statusLine(strings.ready, symbol: "checkmark.circle", color: .secondary)
             }
         }
         .frame(height: 92, alignment: .topLeading)
@@ -203,8 +207,8 @@ struct DashboardView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            compactFooterButton(symbolName: "gearshape", label: "Settings", action: onOpenSettings)
-            compactFooterButton(symbolName: "power", label: "Quit", role: .destructive, action: onQuit)
+            compactFooterButton(symbolName: "gearshape", label: strings.settings, action: onOpenSettings)
+            compactFooterButton(symbolName: "power", label: strings.quit, role: .destructive, action: onQuit)
         }
     }
 
@@ -269,7 +273,7 @@ private struct DashboardTabButton: View {
     }
 }
 
-private enum DashboardTab: String, CaseIterable, Identifiable {
+enum DashboardTab: String, CaseIterable, Identifiable {
     case earnings
     case goal
     case reminder
@@ -277,16 +281,6 @@ private enum DashboardTab: String, CaseIterable, Identifiable {
     case system
 
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .earnings: "Earnings"
-        case .goal: "Goal"
-        case .reminder: "Reminder"
-        case .schedule: "Period"
-        case .system: "System"
-        }
-    }
 
     var symbolName: String {
         switch self {
