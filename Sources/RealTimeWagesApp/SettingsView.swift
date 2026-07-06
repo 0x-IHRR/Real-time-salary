@@ -211,16 +211,6 @@ struct SettingsView: View {
                     .buttonStyle(.bordered)
                     .help(strings.refreshExchangeRate)
                 }
-
-                Label(
-                    strings.conversionRoute(
-                        from: model.document.settings.currencySettings.salaryCurrency,
-                        to: model.document.settings.currencySettings.displayCurrency
-                    ),
-                    systemImage: "arrow.left.arrow.right"
-                )
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
             }
         }
     }
