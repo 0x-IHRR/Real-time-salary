@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var timer: Timer?
     private var effectWindow: NSWindow?
     private var model: AppModel?
+    private let popoverRouter = PopoverRouter()
 
     private static let dashboardPopoverSize = NSSize(width: 276, height: 258)
     private static let settingsPopoverSize = NSSize(width: 600, height: 360)
@@ -63,37 +64,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showDashboardPopover() {
         guard let model else { return }
-        let dashboard = DashboardView(
-            model: model,
-            onOpenSettings: { [weak self] in
-                self?.showSettingsPopover()
-            },
-            onQuit: { [weak self] in
-                self?.quit()
-            }
-        )
+        popoverRouter.route = .dashboard
 
         showPopover(
-            contentViewController: NSHostingController(rootView: dashboard),
+            contentViewController: NSHostingController(
+                rootView: PopoverContainerView(
+                    model: model,
+                    router: popoverRouter,
+                    onOpenSettings: { [weak self] in
+                        self?.showSettingsInPlace()
+                    },
+                    onPreviewEffect: { [weak self] style, title in
+                        self?.previewEffect(style: style, title: title)
+                    },
+                    onQuit: { [weak self] in
+                        self?.quit()
+                    }
+                )
+            ),
             size: Self.dashboardPopoverSize
         )
     }
 
-    private func showSettingsPopover() {
-        guard let model else { return }
-        let settings = NSHostingController(
-            rootView: SettingsView(
-                model: model,
-                onPreviewEffect: { [weak self] style, title in
-                    self?.previewEffect(style: style, title: title)
-                }
-            )
-        )
-
-        showPopover(
-            contentViewController: settings,
-            size: Self.settingsPopoverSize
-        )
+    private func showSettingsInPlace() {
+        guard let popover else { return }
+        withAnimation(.easeInOut(duration: 0.16)) {
+            popoverRouter.route = .settings
+        }
+        popover.animates = true
+        popover.contentSize = Self.settingsPopoverSize
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -101,14 +100,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem?.button else { return }
 
         let popover = self.popover ?? NSPopover()
-        popover.behavior = .transient
-        popover.contentSize = size
-        popover.contentViewController = contentViewController
-
         if popover.isShown {
             self.popover = popover
             return
         }
+
+        popover.behavior = .transient
+        popover.contentSize = size
+        popover.contentViewController = contentViewController
 
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         self.popover = popover
