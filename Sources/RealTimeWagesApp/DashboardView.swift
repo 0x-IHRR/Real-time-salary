@@ -98,8 +98,6 @@ struct DashboardView: View {
                 compactMetric(symbol: "timer", value: model.formattedSecondRate, tint: .secondary)
             }
 
-            TinySparkline(values: model.sparklineValues)
-
             HStack(spacing: 7) {
                 Image(systemName: model.displayModeSymbolName)
                     .font(.system(size: 13, weight: .semibold))
@@ -431,31 +429,6 @@ enum DashboardTab: String, CaseIterable, Identifiable {
         case .schedule: "calendar"
         case .system: "slider.horizontal.3"
         }
-    }
-}
-
-private struct TinySparkline: View {
-    var values: [Double]
-
-    var body: some View {
-        GeometryReader { proxy in
-            let maxValue = max(values.max() ?? 1, 1)
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                        .fill(Color.accentColor.gradient)
-                        .frame(
-                            width: max((proxy.size.width - CGFloat(values.count - 1) * 3) / CGFloat(values.count), 3),
-                            height: max(proxy.size.height * CGFloat(value / maxValue), 4)
-                        )
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        }
-        .frame(height: 32)
-        .padding(6)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .accessibilityHidden(true)
     }
 }
 

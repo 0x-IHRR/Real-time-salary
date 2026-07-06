@@ -211,12 +211,6 @@ final class AppModel: ObservableObject {
         document.settings.incomeProfile.displayMode == .workTime ? strings.workTimeMode : strings.naturalTimeMode
     }
 
-    var sparklineValues: [Double] {
-        let base = NSDecimalNumber(decimal: currentBreakdown.earnedToday).doubleValue
-        let seed = max(base, 1)
-        return [0.18, 0.24, 0.21, 0.35, 0.42, 0.55, 0.68, 0.62, 0.78, 1.0].map { seed * $0 }
-    }
-
     var firstGoalSummary: String {
         guard let goal = document.settings.goals.first else {
             return strings.noGoalConfigured

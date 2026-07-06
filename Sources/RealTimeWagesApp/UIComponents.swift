@@ -122,32 +122,6 @@ struct IconOnlyButton: View {
     }
 }
 
-struct MiniSparkline: View {
-    var values: [Double]
-    var accent: Color = .accentColor
-
-    var body: some View {
-        GeometryReader { proxy in
-            let maxValue = max(values.max() ?? 1, 1)
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(accent.gradient)
-                        .frame(
-                            width: max((proxy.size.width - CGFloat(values.count - 1) * 3) / CGFloat(values.count), 3),
-                            height: max(proxy.size.height * CGFloat(value / maxValue), 4)
-                        )
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        }
-        .frame(height: 38)
-        .padding(8)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .accessibilityHidden(true)
-    }
-}
-
 struct SegmentChip: View {
     var title: String
     var isSelected: Bool
