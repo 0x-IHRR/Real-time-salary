@@ -47,6 +47,8 @@
 ## UI Redesign
 
 - [x] Menu bar interaction opens a SwiftUI dashboard popover instead of a plain text menu.
+- [x] Menu bar title defaults to compact amount-only display.
+- [x] Dashboard popover uses a compact control-center layout with top icon, horizontal tabs, single active panel, and footer actions.
 - [x] Dashboard uses icon rail controls for earnings, goals, reminders, settings, and quit.
 - [x] Dashboard uses metric cards for earned amount, goal progress, reminder state, and mode state.
 - [x] Settings uses an icon-first sidebar instead of a long single form.

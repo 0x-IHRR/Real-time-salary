@@ -41,9 +41,7 @@ final class AppModel: ObservableObject {
         let settings = document.settings.displaySettings
         let amount = currentBreakdown.earnedToday
         let currency = document.settings.currencySettings.displayCurrency
-        let value = formatter.format(amount: amount, currencyCode: currency, fractionDigits: settings.decimalPlaces)
-        guard settings.showLabel, !settings.compactMode else { return value }
-        return "\(settings.labelText) \(value)"
+        return formatter.format(amount: amount, currencyCode: currency, fractionDigits: settings.decimalPlaces)
     }
 
     var preciseSummary: String {
