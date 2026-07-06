@@ -8,9 +8,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var timer: Timer?
-    private var settingsWindow: NSWindow?
     private var effectWindow: NSWindow?
     private var model: AppModel?
+
+    private static let dashboardPopoverSize = NSSize(width: 276, height: 258)
+    private static let settingsPopoverSize = NSSize(width: 580, height: 340)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -51,18 +53,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func toggleDashboard() {
-        guard let button = statusItem?.button else { return }
         if popover?.isShown == true {
             popover?.performClose(nil)
             return
         }
 
+        showDashboardPopover()
+    }
+
+    private func showDashboardPopover() {
         guard let model else { return }
         let dashboard = DashboardView(
             model: model,
             onOpenSettings: { [weak self] in
-                self?.popover?.performClose(nil)
-                self?.openSettings()
+                self?.showSettingsPopover()
             },
             onEvaluateGoals: { [weak self] in
                 self?.evaluateGoals()
@@ -72,42 +76,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         )
 
-        let popover = NSPopover()
-        popover.behavior = .transient
-        popover.contentSize = NSSize(width: 276, height: 258)
-        popover.contentViewController = NSHostingController(rootView: dashboard)
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        self.popover = popover
+        showPopover(
+            contentViewController: NSHostingController(rootView: dashboard),
+            size: Self.dashboardPopoverSize
+        )
     }
 
-    @objc private func openSettings() {
+    private func showSettingsPopover() {
         guard let model else { return }
-        if let settingsWindow {
-            settingsWindow.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-
-        let hosting = NSHostingController(
+        let settings = NSHostingController(
             rootView: SettingsView(
                 model: model,
-                onLanguageChange: { [weak self, weak model] in
-                    guard let model else { return }
-                    self?.settingsWindow?.title = model.strings.settingsWindowTitle
-                },
                 onPreviewEffect: { [weak self] style, title in
                     self?.previewEffect(style: style, title: title)
                 }
             )
         )
-        let window = NSWindow(contentViewController: hosting)
-        window.title = model.strings.settingsWindowTitle
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.isReleasedWhenClosed = false
-        window.center()
-        window.makeKeyAndOrderFront(nil)
+
+        showPopover(
+            contentViewController: settings,
+            size: Self.settingsPopoverSize
+        )
         NSApp.activate(ignoringOtherApps: true)
-        settingsWindow = window
+    }
+
+    private func showPopover(contentViewController: NSViewController, size: NSSize) {
+        guard let button = statusItem?.button else { return }
+
+        let popover = self.popover ?? NSPopover()
+        popover.behavior = .transient
+        popover.contentSize = size
+        popover.contentViewController = contentViewController
+
+        if popover.isShown {
+            self.popover = popover
+            return
+        }
+
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        self.popover = popover
     }
 
     @objc private func evaluateGoals() {

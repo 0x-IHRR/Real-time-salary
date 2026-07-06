@@ -18,23 +18,23 @@ struct SettingsView: View {
             Divider()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     sectionHeader
                     selectedContent
                 }
-                .padding(20)
+                .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Color(nsColor: .windowBackgroundColor))
         }
-        .frame(width: 720, height: 520)
+        .frame(width: 580, height: 340)
         .onChange(of: model.document.settings.displaySettings.language) { _ in
             onLanguageChange()
         }
     }
 
     private var sidebar: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             ForEach(SettingsSection.allCases) { section in
                 IconRailButton(
                     symbolName: section.symbolName,
@@ -46,24 +46,24 @@ struct SettingsView: View {
             }
             Spacer()
         }
-        .padding(12)
-        .frame(width: 82)
+        .padding(8)
+        .frame(width: 60)
         .background(.regularMaterial)
     }
 
     private var sectionHeader: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: selectedSection.symbolName)
-                .font(.system(size: 24, weight: .semibold))
+                .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 36, height: 36)
-                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .frame(width: 32, height: 32)
+                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(strings.sectionTitle(selectedSection))
-                    .font(.title2.weight(.semibold))
+                    .font(.headline.weight(.semibold))
                 Text(strings.sectionCaption(selectedSection))
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
             }
 
@@ -94,8 +94,8 @@ struct SettingsView: View {
     }
 
     private var incomeSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
                 metricInputCard(
                     symbol: "dollarsign.circle",
                     title: strings.income,
@@ -132,7 +132,7 @@ struct SettingsView: View {
     }
 
     private var displaySection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             settingsPanel {
                 Picker(strings.languageTitle, selection: languageBinding) {
                     Text(strings.english).tag(AppLanguage.english)
@@ -141,7 +141,7 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 settingsPanel(alignment: .center) {
                     Toggle(isOn: $model.document.settings.displaySettings.showLabel) {
                         Label(strings.label, systemImage: "textformat")
@@ -164,7 +164,7 @@ struct SettingsView: View {
             }
 
             settingsPanel(alignment: .center) {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     currencyPickerCard(symbol: "banknote", title: strings.salaryCurrency, selection: salaryCurrencyBinding)
                     currencyPickerCard(symbol: "eye", title: strings.displayCurrency, selection: displayCurrencyBinding)
                     Button(action: { model.refreshRates() }) {
@@ -188,9 +188,9 @@ struct SettingsView: View {
     }
 
     private var scheduleSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             settingsPanel(alignment: .center) {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     weekdayChip(strings.weekday(1), 1)
                     weekdayChip(strings.weekday(2), 2)
                     weekdayChip(strings.weekday(3), 3)
@@ -201,7 +201,7 @@ struct SettingsView: View {
                 }
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 timeStepperCard(symbol: "sunrise", title: strings.start, hour: $model.document.settings.workSchedule.start.hour)
                 timeStepperCard(symbol: "sunset", title: strings.end, hour: $model.document.settings.workSchedule.end.hour)
             }
@@ -210,7 +210,7 @@ struct SettingsView: View {
                 Toggle(isOn: $model.document.settings.workSchedule.lunchBreakEnabled) {
                     Label(strings.lunch, systemImage: "fork.knife")
                 }
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     Stepper(strings.startHour(model.document.settings.workSchedule.lunchStart.hour), value: $model.document.settings.workSchedule.lunchStart.hour, in: 0...23)
                     Stepper(strings.endHour(model.document.settings.workSchedule.lunchEnd.hour), value: $model.document.settings.workSchedule.lunchEnd.hour, in: 0...23)
                 }
@@ -219,7 +219,7 @@ struct SettingsView: View {
     }
 
     private var goalSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             if bindingForFirstGoal != nil {
                 settingsPanel(alignment: .center) {
                     Toggle(isOn: bindingForFirstGoal!.enabled) {
@@ -235,7 +235,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
 
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     metricInputCard(symbol: "target", title: strings.trigger, value: bindingForFirstGoal!.triggerAmount)
                     metricInputCard(symbol: "tray.and.arrow.down", title: strings.save, value: bindingForFirstGoal!.saveAmount)
                 }
@@ -261,7 +261,7 @@ struct SettingsView: View {
                 }
 
                 settingsPanel(alignment: .center) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 8) {
                         Picker(strings.effect, selection: bindingForFirstGoal!.effectStyle) {
                             Label(strings.effectStyle(.restrained), systemImage: "sparkle").tag(EffectStyle.restrained)
                             Label(strings.effectStyle(.celebration), systemImage: "party.popper").tag(EffectStyle.celebration)
@@ -281,7 +281,7 @@ struct SettingsView: View {
     }
 
     private var reminderSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             if bindingForFirstGoal != nil {
                 settingsPanel(alignment: .center) {
                     Toggle(isOn: bindingForFirstGoal!.reminderAction.enabled) {
@@ -294,7 +294,7 @@ struct SettingsView: View {
                         Text(strings.reminderTiming(.none)).tag(ReminderTiming.none)
                     }
                     .pickerStyle(.segmented)
-                    HStack(spacing: 12) {
+                    HStack(spacing: 8) {
                         Stepper(strings.hour(bindingForFirstGoal!.reminderAction.fixedHour.wrappedValue), value: bindingForFirstGoal!.reminderAction.fixedHour, in: 0...23)
                         Stepper(strings.minute(bindingForFirstGoal!.reminderAction.fixedMinute.wrappedValue), value: bindingForFirstGoal!.reminderAction.fixedMinute, in: 0...59)
                     }
@@ -311,8 +311,8 @@ struct SettingsView: View {
     }
 
     private var systemSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
                 settingsPanel(alignment: .center) {
                     Toggle(isOn: $model.document.settings.loginLaunchPreferred) {
                         Label(strings.login, systemImage: "poweron")
@@ -352,18 +352,18 @@ struct SettingsView: View {
         alignment: HorizontalAlignment = .leading,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: alignment, spacing: 12) {
+        VStack(alignment: alignment, spacing: 10) {
             content()
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: frameAlignment(for: alignment))
-        .panelBackground(cornerRadius: 14)
+        .panelBackground(cornerRadius: 12)
     }
 
     private func metricInputCard(symbol: String, title: String, value: Binding<Decimal>) -> some View {
         settingsPanel {
             TextField(title, value: value, format: .number)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .textFieldStyle(.plain)
@@ -375,7 +375,7 @@ struct SettingsView: View {
     }
 
     private func currencyPickerCard(symbol: String, title: String, selection: Binding<String>) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Label(title, systemImage: symbol)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -386,7 +386,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 120)
+            .frame(width: 104)
         }
         .frame(maxWidth: .infinity)
     }

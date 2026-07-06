@@ -54,15 +54,15 @@ struct IconRailButton: View {
     var body: some View {
         Button(role: role, action: action) {
             Image(systemName: symbolName)
-                .font(.system(size: 22, weight: .semibold))
-                .frame(width: 54, height: 54)
+                .font(.system(size: 19, weight: .semibold))
+                .frame(width: 44, height: 44)
                 .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.78))
                 .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .fill(isSelected ? Color.accentColor : Color(nsColor: .controlBackgroundColor))
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .stroke(Color.primary.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
                 )
         }
