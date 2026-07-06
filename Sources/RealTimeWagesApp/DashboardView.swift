@@ -345,22 +345,6 @@ struct DashboardView: View {
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 42)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 1.00, green: 0.73, blue: 0.12).opacity(0.16),
-                    Color(red: 0.20, green: 0.74, blue: 0.95).opacity(0.13),
-                    Color(red: 0.58, green: 0.35, blue: 1.00).opacity(0.14)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
     }
 }
 
