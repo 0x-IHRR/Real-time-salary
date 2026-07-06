@@ -54,6 +54,79 @@ final class AppModel: ObservableObject {
         return "Today: \(earned) · Hourly: \(hourly)"
     }
 
+    var formattedEarnedAmount: String {
+        formatter.format(
+            amount: currentBreakdown.earnedToday,
+            currencyCode: document.settings.currencySettings.displayCurrency,
+            fractionDigits: document.settings.displaySettings.decimalPlaces
+        )
+    }
+
+    var formattedHourlyRate: String {
+        "\(formatter.format(amount: currentBreakdown.perHour, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 2))/h"
+    }
+
+    var formattedSecondRate: String {
+        "\(formatter.format(amount: currentBreakdown.perSecond, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 4))/s"
+    }
+
+    var firstGoalProgress: Double {
+        guard let goal = document.settings.goals.first, goal.triggerAmount > 0 else { return 0 }
+        let amount = periodEarnings().amount(for: goal.period)
+        let ratio = NSDecimalNumber(decimal: amount)
+            .dividing(by: NSDecimalNumber(decimal: goal.triggerAmount))
+            .doubleValue
+        return min(max(ratio, 0), 1)
+    }
+
+    var firstGoalProgressText: String {
+        "\(Int((firstGoalProgress * 100).rounded()))%"
+    }
+
+    var firstGoalTargetText: String {
+        guard let goal = document.settings.goals.first else { return "No goal" }
+        let target = formatter.format(
+            amount: goal.triggerAmount,
+            currencyCode: document.settings.currencySettings.displayCurrency,
+            fractionDigits: 0
+        )
+        return target
+    }
+
+    var reminderStateText: String {
+        guard let goal = document.settings.goals.first else { return "Off" }
+        guard goal.reminderAction.enabled else { return "Off" }
+        switch goal.reminderAction.timing {
+        case .immediate:
+            return "Now"
+        case .todayEvening:
+            return "20:00"
+        case .fixedTime:
+            return String(format: "%02d:%02d", goal.reminderAction.fixedHour, goal.reminderAction.fixedMinute)
+        case .none:
+            return "List"
+        }
+    }
+
+    var reminderDetailText: String {
+        guard let goal = document.settings.goals.first else { return "No goal" }
+        return goal.reminderAction.enabled ? goal.destination : "Reminder disabled"
+    }
+
+    var displayModeSymbolName: String {
+        document.settings.incomeProfile.displayMode == .workTime ? "briefcase" : "clock"
+    }
+
+    var displayModeHelp: String {
+        document.settings.incomeProfile.displayMode == .workTime ? "Work time mode" : "Natural time mode"
+    }
+
+    var sparklineValues: [Double] {
+        let base = NSDecimalNumber(decimal: currentBreakdown.earnedToday).doubleValue
+        let seed = max(base, 1)
+        return [0.18, 0.24, 0.21, 0.35, 0.42, 0.55, 0.68, 0.62, 0.78, 1.0].map { seed * $0 }
+    }
+
     var firstGoalSummary: String {
         guard let goal = document.settings.goals.first else {
             return "No goal configured"

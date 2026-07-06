@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
+    private var popover: NSPopover?
     private var timer: Timer?
     private var settingsWindow: NSWindow?
     private var effectWindow: NSWindow?
@@ -34,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.target = self
-        item.button?.action = #selector(showMenu)
+        item.button?.action = #selector(toggleDashboard)
         statusItem = item
 
         updateTitle()
@@ -48,27 +49,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer?.invalidate()
     }
 
-    @objc private func showMenu() {
+    @objc private func toggleDashboard() {
+        guard let button = statusItem?.button else { return }
+        if popover?.isShown == true {
+            popover?.performClose(nil)
+            return
+        }
+
         guard let model else { return }
-        let menu = NSMenu()
+        let dashboard = DashboardView(
+            model: model,
+            onOpenSettings: { [weak self] in
+                self?.popover?.performClose(nil)
+                self?.openSettings()
+            },
+            onEvaluateGoals: { [weak self] in
+                self?.evaluateGoals()
+            },
+            onQuit: { [weak self] in
+                self?.quit()
+            }
+        )
 
-        menu.addItem(NSMenuItem(title: model.preciseSummary, action: nil, keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: model.firstGoalSummary, action: nil, keyEquivalent: ""))
-        if let notice = model.lastNotice {
-            menu.addItem(NSMenuItem(title: notice, action: nil, keyEquivalent: ""))
-        }
-        if let error = model.lastError {
-            menu.addItem(NSMenuItem(title: error, action: nil, keyEquivalent: ""))
-        }
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Evaluate Goals Now", action: #selector(evaluateGoals), keyEquivalent: "e"))
-        menu.addItem(NSMenuItem(title: "Settings...", action: #selector(openSettings), keyEquivalent: ","))
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Real-Time Wages", action: #selector(quit), keyEquivalent: "q"))
-
-        statusItem?.menu = menu
-        statusItem?.button?.performClick(nil)
-        statusItem?.menu = nil
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.contentSize = NSSize(width: 430, height: 350)
+        popover.contentViewController = NSHostingController(rootView: dashboard)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        self.popover = popover
     }
 
     @objc private func openSettings() {

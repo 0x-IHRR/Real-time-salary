@@ -44,6 +44,15 @@
 - [x] Login launch preference has an explicit apply action.
 - [x] Goal evaluation can request Reminder creation through protocol.
 
+## UI Redesign
+
+- [x] Menu bar interaction opens a SwiftUI dashboard popover instead of a plain text menu.
+- [x] Dashboard uses icon rail controls for earnings, goals, reminders, settings, and quit.
+- [x] Dashboard uses metric cards for earned amount, goal progress, reminder state, and mode state.
+- [x] Settings uses an icon-first sidebar instead of a long single form.
+- [x] Icon-only controls include help/accessibility labels in code.
+- [x] Redesign uses local SwiftUI/AppKit components and no new heavy UI dependency.
+
 ## Independent Review
 
 - [x] Subagent test review completed.
