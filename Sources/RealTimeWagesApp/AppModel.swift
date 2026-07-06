@@ -55,6 +55,10 @@ final class AppModel: ObservableObject {
         AppStrings(language: language)
     }
 
+    var supportedFiatCurrencies: [String] {
+        ["CNY", "USD", "EUR", "JPY", "GBP", "HKD", "SGD", "AUD", "CAD", "CHF"]
+    }
+
     var currentBreakdown: EarningsBreakdown {
         breakdown(at: Date())
     }
@@ -201,6 +205,21 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func setSalaryCurrency(_ currency: String) {
+        let normalized = normalizedCurrency(currency)
+        guard document.settings.currencySettings.salaryCurrency != normalized else { return }
+        document.settings.currencySettings.salaryCurrency = normalized
+        document.settings.incomeProfile.salaryCurrency = normalized
+        refreshRatesIfNeeded()
+    }
+
+    func setDisplayCurrency(_ currency: String) {
+        let normalized = normalizedCurrency(currency)
+        guard document.settings.currencySettings.displayCurrency != normalized else { return }
+        document.settings.currencySettings.displayCurrency = normalized
+        refreshRatesIfNeeded()
+    }
+
     func applyLoginLaunchPreference() {
         do {
             try LoginLaunchService.setEnabled(document.settings.loginLaunchPreferred)
@@ -329,6 +348,17 @@ final class AppModel: ObservableObject {
         } catch {
             return breakdown
         }
+    }
+
+    private func refreshRatesIfNeeded() {
+        saveSilently()
+        guard document.settings.currencySettings.autoRefreshRates else { return }
+        refreshRates()
+    }
+
+    private func normalizedCurrency(_ currency: String) -> String {
+        let uppercased = currency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return supportedFiatCurrencies.contains(uppercased) ? uppercased : "CNY"
     }
 
     private func backfillEvaluationDates(from start: Date, to end: Date) -> [Date] {

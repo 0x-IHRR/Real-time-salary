@@ -4,6 +4,7 @@ import RealTimeWagesCore
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     var onLanguageChange: () -> Void = {}
+    var onPreviewEffect: (EffectStyle, String) -> Void = { _, _ in }
     @State private var selectedSection: SettingsSection = .income
 
     private var strings: AppStrings {
@@ -119,7 +120,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
             }
 
-            settingsPanel {
+            settingsPanel(alignment: .center) {
                 Picker(strings.accrual, selection: $model.document.settings.incomeProfile.accrualMode) {
                     Text(strings.accrualMode(.naturalCalendar)).tag(AccrualMode.naturalCalendar)
                     Text(strings.accrualMode(.fixedAverage)).tag(AccrualMode.fixedAverage)
@@ -141,7 +142,7 @@ struct SettingsView: View {
             }
 
             HStack(spacing: 12) {
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     Toggle(isOn: $model.document.settings.displaySettings.showLabel) {
                         Label(strings.label, systemImage: "textformat")
                     }
@@ -152,7 +153,7 @@ struct SettingsView: View {
                         .textFieldStyle(.roundedBorder)
                 }
 
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     Stepper(value: $model.document.settings.displaySettings.decimalPlaces, in: 0...2) {
                         Label("\(strings.decimals) \(model.document.settings.displaySettings.decimalPlaces)", systemImage: "number")
                     }
@@ -162,19 +163,33 @@ struct SettingsView: View {
                 }
             }
 
-            HStack(spacing: 12) {
-                currencyCard(symbol: "banknote", title: strings.salary, text: $model.document.settings.currencySettings.salaryCurrency)
-                currencyCard(symbol: "eye", title: strings.display, text: $model.document.settings.currencySettings.displayCurrency)
-                IconOnlyButton(symbolName: "arrow.clockwise", label: strings.refreshExchangeRate) {
-                    model.refreshRates()
+            settingsPanel(alignment: .center) {
+                HStack(spacing: 12) {
+                    currencyPickerCard(symbol: "banknote", title: strings.salaryCurrency, selection: salaryCurrencyBinding)
+                    currencyPickerCard(symbol: "eye", title: strings.displayCurrency, selection: displayCurrencyBinding)
+                    Button(action: { model.refreshRates() }) {
+                        Label(strings.refreshExchangeRate, systemImage: "arrow.clockwise")
+                            .frame(height: 34)
+                    }
+                    .buttonStyle(.bordered)
                 }
+
+                Label(
+                    strings.conversionRoute(
+                        from: model.document.settings.currencySettings.salaryCurrency,
+                        to: model.document.settings.currencySettings.displayCurrency
+                    ),
+                    systemImage: "arrow.left.arrow.right"
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
             }
         }
     }
 
     private var scheduleSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            settingsPanel {
+            settingsPanel(alignment: .center) {
                 HStack(spacing: 8) {
                     weekdayChip(strings.weekday(1), 1)
                     weekdayChip(strings.weekday(2), 2)
@@ -191,7 +206,7 @@ struct SettingsView: View {
                 timeStepperCard(symbol: "sunset", title: strings.end, hour: $model.document.settings.workSchedule.end.hour)
             }
 
-            settingsPanel {
+            settingsPanel(alignment: .center) {
                 Toggle(isOn: $model.document.settings.workSchedule.lunchBreakEnabled) {
                     Label(strings.lunch, systemImage: "fork.knife")
                 }
@@ -206,7 +221,7 @@ struct SettingsView: View {
     private var goalSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             if bindingForFirstGoal != nil {
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     Toggle(isOn: bindingForFirstGoal!.enabled) {
                         Label(strings.enabled, systemImage: "power")
                     }
@@ -225,7 +240,7 @@ struct SettingsView: View {
                     metricInputCard(symbol: "tray.and.arrow.down", title: strings.save, value: bindingForFirstGoal!.saveAmount)
                 }
 
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     TextField(strings.destination, text: bindingForFirstGoal!.destination)
                         .textFieldStyle(.roundedBorder)
                     Picker("", selection: bindingForFirstGoal!.period) {
@@ -245,12 +260,20 @@ struct SettingsView: View {
                     }
                 }
 
-                settingsPanel {
-                    Picker(strings.effect, selection: bindingForFirstGoal!.effectStyle) {
-                        Label(strings.effectStyle(.restrained), systemImage: "sparkle").tag(EffectStyle.restrained)
-                        Label(strings.effectStyle(.celebration), systemImage: "party.popper").tag(EffectStyle.celebration)
-                        Label(strings.effectStyle(.ritual), systemImage: "hand.tap").tag(EffectStyle.ritual)
-                        Label(strings.effectStyle(.minimal), systemImage: "speaker.slash").tag(EffectStyle.minimal)
+                settingsPanel(alignment: .center) {
+                    HStack(spacing: 12) {
+                        Picker(strings.effect, selection: bindingForFirstGoal!.effectStyle) {
+                            Label(strings.effectStyle(.restrained), systemImage: "sparkle").tag(EffectStyle.restrained)
+                            Label(strings.effectStyle(.celebration), systemImage: "party.popper").tag(EffectStyle.celebration)
+                            Label(strings.effectStyle(.ritual), systemImage: "hand.tap").tag(EffectStyle.ritual)
+                            Label(strings.effectStyle(.minimal), systemImage: "speaker.slash").tag(EffectStyle.minimal)
+                        }
+
+                        Button(action: previewSelectedEffect) {
+                            Label(strings.preview, systemImage: "play.circle")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .help(strings.previewEffect)
                     }
                 }
             }
@@ -260,7 +283,7 @@ struct SettingsView: View {
     private var reminderSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             if bindingForFirstGoal != nil {
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     Toggle(isOn: bindingForFirstGoal!.reminderAction.enabled) {
                         Label(strings.reminder, systemImage: "bell.badge")
                     }
@@ -277,7 +300,7 @@ struct SettingsView: View {
                     }
                 }
 
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     TextField(strings.titleTemplate, text: bindingForFirstGoal!.reminderAction.titleTemplate)
                         .textFieldStyle(.roundedBorder)
                     TextField(strings.noteTemplate, text: bindingForFirstGoal!.reminderAction.noteTemplate)
@@ -290,7 +313,7 @@ struct SettingsView: View {
     private var systemSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     Toggle(isOn: $model.document.settings.loginLaunchPreferred) {
                         Label(strings.login, systemImage: "poweron")
                     }
@@ -299,7 +322,7 @@ struct SettingsView: View {
                     }
                 }
 
-                settingsPanel {
+                settingsPanel(alignment: .center) {
                     Text(model.firstGoalSummary)
                         .font(.system(.body, design: .rounded))
                     HStack {
@@ -325,36 +348,47 @@ struct SettingsView: View {
         }
     }
 
-    private func settingsPanel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private func settingsPanel<Content: View>(
+        alignment: HorizontalAlignment = .leading,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: alignment, spacing: 12) {
             content()
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: frameAlignment(for: alignment))
         .panelBackground(cornerRadius: 14)
     }
 
     private func metricInputCard(symbol: String, title: String, value: Binding<Decimal>) -> some View {
         settingsPanel {
-            Label(title, systemImage: symbol)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
             TextField(title, value: value, format: .number)
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .monospacedDigit()
+                .multilineTextAlignment(.center)
                 .textFieldStyle(.plain)
-        }
-    }
-
-    private func currencyCard(symbol: String, title: String, text: Binding<String>) -> some View {
-        settingsPanel {
             Label(title, systemImage: symbol)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            TextField(title, text: text)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .textFieldStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .center)
         }
+    }
+
+    private func currencyPickerCard(symbol: String, title: String, selection: Binding<String>) -> some View {
+        VStack(spacing: 8) {
+            Label(title, systemImage: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Picker(strings.chooseCurrency, selection: selection) {
+                ForEach(model.supportedFiatCurrencies, id: \.self) { currency in
+                    Text(currency).tag(currency)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .frame(width: 120)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func timeStepperCard(symbol: String, title: String, hour: Binding<Int>) -> some View {
@@ -400,6 +434,30 @@ struct SettingsView: View {
             get: { model.document.settings.displaySettings.language },
             set: { model.setLanguage($0) }
         )
+    }
+
+    private var salaryCurrencyBinding: Binding<String> {
+        Binding(
+            get: { model.document.settings.currencySettings.salaryCurrency },
+            set: { model.setSalaryCurrency($0) }
+        )
+    }
+
+    private var displayCurrencyBinding: Binding<String> {
+        Binding(
+            get: { model.document.settings.currencySettings.displayCurrency },
+            set: { model.setDisplayCurrency($0) }
+        )
+    }
+
+    private func previewSelectedEffect() {
+        guard let goal = bindingForFirstGoal?.wrappedValue else { return }
+        let title = goal.name.isEmpty ? strings.effectPreviewTitle : goal.name
+        onPreviewEffect(goal.effectStyle, title)
+    }
+
+    private func frameAlignment(for alignment: HorizontalAlignment) -> Alignment {
+        alignment == .center ? .center : .leading
     }
 }
 

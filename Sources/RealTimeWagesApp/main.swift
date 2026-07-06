@@ -88,10 +88,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let hosting = NSHostingController(rootView: SettingsView(model: model) { [weak self, weak model] in
-            guard let model else { return }
-            self?.settingsWindow?.title = model.strings.settingsWindowTitle
-        })
+        let hosting = NSHostingController(
+            rootView: SettingsView(
+                model: model,
+                onLanguageChange: { [weak self, weak model] in
+                    guard let model else { return }
+                    self?.settingsWindow?.title = model.strings.settingsWindowTitle
+                },
+                onPreviewEffect: { [weak self] style, title in
+                    self?.previewEffect(style: style, title: title)
+                }
+            )
+        )
         let window = NSWindow(contentViewController: hosting)
         window.title = model.strings.settingsWindowTitle
         window.styleMask = [.titled, .closable, .miniaturizable]
@@ -129,7 +137,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showEffect(style: EffectStyle, title: String) {
-        guard style != .minimal else { return }
+        showEffect(style: style, title: title, isPreview: false)
+    }
+
+    private func previewEffect(style: EffectStyle, title: String) {
+        showEffect(style: style, title: title, isPreview: true)
+    }
+
+    private func showEffect(style: EffectStyle, title: String, isPreview: Bool) {
+        guard style != .minimal || isPreview else { return }
 
         let screenFrame = NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 800, height: 600)
         let window = NSWindow(

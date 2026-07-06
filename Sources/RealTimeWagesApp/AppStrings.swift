@@ -52,6 +52,10 @@ struct AppStrings {
     var decimals: String { text("Decimals", "小数位") }
     var refresh: String { text("Refresh", "刷新") }
     var salary: String { text("Salary", "薪资") }
+    var displayCurrency: String { text("Calculate in", "计算法币") }
+    var salaryCurrency: String { text("Paid in", "发薪币种") }
+    var conversionRoute: String { text("Conversion", "换算路径") }
+    var chooseCurrency: String { text("Choose currency", "选择法币") }
     var refreshExchangeRate: String { text("Refresh exchange rate", "刷新汇率") }
     var start: String { text("Start", "开始") }
     var end: String { text("End", "结束") }
@@ -72,6 +76,9 @@ struct AppStrings {
     var complete: String { text("Complete", "完整") }
     var recent: String { text("Recent", "最近") }
     var effect: String { text("Effect", "特效") }
+    var preview: String { text("Preview", "预览") }
+    var previewEffect: String { text("Preview effect", "预览特效") }
+    var effectPreviewTitle: String { text("Effect preview", "特效预览") }
     var calm: String { text("Calm", "克制") }
     var party: String { text("Party", "庆祝") }
     var act: String { text("Act", "行动") }
@@ -112,6 +119,10 @@ struct AppStrings {
 
     func refreshInterval(_ value: Int) -> String {
         text("Refresh \(value)s", "刷新 \(value) 秒")
+    }
+
+    func conversionRoute(from source: String, to target: String) -> String {
+        text("Convert \(source) to \(target)", "\(source) 换算为 \(target)")
     }
 
     func startHour(_ value: Int) -> String {
