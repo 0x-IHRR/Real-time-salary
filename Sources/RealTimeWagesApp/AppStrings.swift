@@ -27,6 +27,7 @@ struct AppStrings {
     var goal: String { text("Goal", "目标") }
     var reminder: String { text("Reminder", "提醒") }
     var system: String { text("System", "系统") }
+    var partTime: String { text("Part-time", "兼职") }
     var period: String { text("Period", "周期") }
 
     var incomeCaption: String { text("Amount, period, and calculation mode", "金额、周期与计算模式") }
@@ -35,6 +36,7 @@ struct AppStrings {
     var goalCaption: String { text("Threshold, saving action, repetition, and effect", "门槛、存钱动作、重复与特效") }
     var reminderCaption: String { text("Reminder content and timing", "提醒内容与时间") }
     var systemCaption: String { text("Launch, quiet mode, history, and actions", "启动、静默、历史与操作") }
+    var partTimeCaption: String { text("Hourly rate, currency, and running tint", "时薪、币种与计时颜色") }
 
     var languageTitle: String { text("Language", "语言") }
     var english: String { text("English", "英文") }
@@ -94,6 +96,24 @@ struct AppStrings {
     var noteTemplate: String { text("Note template", "备注模板") }
     var login: String { text("Login", "登录启动") }
     var applyLoginLaunch: String { text("Apply login launch", "应用登录启动") }
+    var hourlyPartTimeRate: String { text("Hourly rate", "兼职时薪") }
+    var rateCurrency: String { text("Rate currency", "时薪币种") }
+    var runningTint: String { text("Running tint", "计时颜色") }
+    var currentSession: String { text("Current", "本次") }
+    var today: String { text("Today", "今日") }
+    var thisWeek: String { text("This week", "本周") }
+    var thisMonth: String { text("This month", "本月") }
+    var estimatedPartTimeEarnings: String { text("Estimated earnings", "预计兼职收入") }
+    var startPartTime: String { text("Start", "开始计时") }
+    var stopPartTime: String { text("Stop", "停止计时") }
+    var undo: String { text("Undo", "撤销") }
+    var clearAll: String { text("Clear all", "清空全部") }
+    var clearPartTimeTitle: String { text("Clear all part-time records?", "清空全部兼职工时记录？") }
+    var clearPartTimeMessage: String { text("This cannot be undone.", "这个操作不可撤销。") }
+    var cancel: String { text("Cancel", "取消") }
+    var noPartTimeRecords: String { text("No records this week", "本周暂无记录") }
+    var automaticStop: String { text("Auto stopped", "自动结束") }
+    var inProgress: String { text("In progress", "进行中") }
 
     var settingsSaved: String { text("Settings saved", "设置已保存") }
     var sameCurrency: String { text("Same currency; no exchange rate needed", "同币种，无需汇率") }
@@ -143,6 +163,7 @@ struct AppStrings {
         switch section {
         case .income: income
         case .display: display
+        case .partTime: partTime
         case .schedule: schedule
         case .goal: goal
         case .reminder: reminder
@@ -154,6 +175,7 @@ struct AppStrings {
         switch section {
         case .income: incomeCaption
         case .display: displayCaption
+        case .partTime: partTimeCaption
         case .schedule: scheduleCaption
         case .goal: goalCaption
         case .reminder: reminderCaption
@@ -164,6 +186,7 @@ struct AppStrings {
     func dashboardTitle(_ tab: DashboardTab) -> String {
         switch tab {
         case .earnings: todayEarned
+        case .partTime: partTime
         case .goal: goal
         case .reminder: reminder
         case .schedule: period
@@ -224,6 +247,27 @@ struct AppStrings {
         case .celebration: party
         case .ritual: act
         case .minimal: quiet
+        }
+    }
+
+    func runningTint(_ tint: RunningTint) -> String {
+        switch tint {
+        case .green: text("Green", "绿色")
+        case .blue: text("Blue", "蓝色")
+        case .orange: text("Orange", "橙色")
+        case .pink: text("Pink", "粉色")
+        case .purple: text("Purple", "紫色")
+        }
+    }
+
+    func partTimeSessionBadge(_ reason: PartTimeSessionEndReason) -> String? {
+        switch reason {
+        case .manual:
+            return nil
+        case .automatic:
+            return automaticStop
+        case .inProgress:
+            return inProgress
         }
     }
 

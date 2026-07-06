@@ -11,8 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var effectWindow: NSWindow?
     private var model: AppModel?
     private let popoverRouter = PopoverRouter()
+    private var lifecycleTokens: [NSObjectProtocol] = []
+    private var lifecycleDistributedNames: [Notification.Name] = []
 
-    private static let dashboardPopoverSize = NSSize(width: 276, height: 258)
+    private static let dashboardPopoverSize = NSSize(width: 300, height: 340)
     private static let settingsPopoverSize = NSSize(width: 600, height: 360)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -38,11 +40,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.target = self
-        item.button?.action = #selector(toggleDashboard)
+        item.button?.action = #selector(handleStatusItemAction(_:))
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem = item
 
         updateTitle()
         resetTimer()
+        beginObservingLifecycle()
         model?.evaluateStartupBackfill(showEffect: { [weak self] style, title in
             self?.showEffect(style: style, title: title)
         })
@@ -50,16 +54,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
+        model?.stopPartTimeTrackingForLifecycle(note: "应用退出时自动结束")
         model?.saveSilently()
     }
 
-    @objc private func toggleDashboard() {
+    @objc private func handleStatusItemAction(_ sender: NSStatusBarButton) {
+        guard let event = NSApp.currentEvent else {
+            togglePartTimeTracking()
+            return
+        }
+
+        switch event.type {
+        case .rightMouseUp:
+            toggleDashboard()
+        case .leftMouseUp:
+            if popover?.isShown == true {
+                popover?.performClose(nil)
+            }
+            togglePartTimeTracking()
+        default:
+            break
+        }
+    }
+
+    private func toggleDashboard() {
         if popover?.isShown == true {
             popover?.performClose(nil)
             return
         }
 
         showDashboardPopover()
+    }
+
+    private func togglePartTimeTracking() {
+        model?.togglePartTimeTracking()
+        updateTitle()
     }
 
     private func showDashboardPopover() {
@@ -129,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let interval = model?.document.settings.displaySettings.refreshInterval ?? 1
         timer = Timer.scheduledTimer(withTimeInterval: max(interval, 1), repeats: true) { [weak self] _ in
             Task { @MainActor in
+                self?.model?.refreshPartTimeDisplayIfNeeded()
                 self?.updateTitle()
                 self?.evaluateGoals()
             }
@@ -139,9 +169,73 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let title = model?.statusTitle ?? AppStrings(language: .english).appName
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium),
-            .foregroundColor: NSColor.labelColor
+            .foregroundColor: statusTitleColor
         ]
         statusItem?.button?.attributedTitle = NSAttributedString(string: title, attributes: attributes)
+        statusItem?.button?.toolTip = model?.isPartTimeTracking == true ? "左击停止兼职工时，右击查看状态" : "左击开始兼职工时，右击查看状态"
+    }
+
+    private var statusTitleColor: NSColor {
+        guard model?.isPartTimeTracking == true else { return .labelColor }
+        switch model?.document.settings.partTimeSettings.runningTint ?? .green {
+        case .green:
+            return .systemGreen
+        case .blue:
+            return .systemBlue
+        case .orange:
+            return .systemOrange
+        case .pink:
+            return .systemPink
+        case .purple:
+            return .systemPurple
+        }
+    }
+
+    private func beginObservingLifecycle() {
+        guard lifecycleTokens.isEmpty else { return }
+
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        lifecycleTokens.append(
+            workspaceCenter.addObserver(
+                forName: NSWorkspace.willSleepNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.autoStopPartTimeTracking(note: "系统休眠时自动结束")
+                }
+            }
+        )
+        lifecycleTokens.append(
+            workspaceCenter.addObserver(
+                forName: NSWorkspace.willPowerOffNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.autoStopPartTimeTracking(note: "系统关机时自动结束")
+                }
+            }
+        )
+
+        let distributedCenter = DistributedNotificationCenter.default()
+        let lockedName = Notification.Name("com.apple.screenIsLocked")
+        lifecycleDistributedNames = [lockedName]
+        distributedCenter.addObserver(
+            self,
+            selector: #selector(handleScreenLocked),
+            name: lockedName,
+            object: nil
+        )
+    }
+
+    @objc private func handleScreenLocked() {
+        autoStopPartTimeTracking(note: "系统锁屏时自动结束")
+    }
+
+    private func autoStopPartTimeTracking(note: String) {
+        model?.stopPartTimeTrackingForLifecycle(note: note)
+        updateTitle()
     }
 
     private func showEffect(style: EffectStyle, title: String) {

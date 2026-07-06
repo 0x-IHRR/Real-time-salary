@@ -7,6 +7,7 @@ struct DashboardView: View {
     var onQuit: () -> Void
 
     @State private var selectedTab: DashboardTab = .earnings
+    @State private var isShowingClearPartTimeConfirmation = false
 
     private var strings: AppStrings {
         model.strings
@@ -20,8 +21,16 @@ struct DashboardView: View {
             footer
         }
         .padding(10)
-        .frame(width: 276)
+        .frame(width: 300)
         .popoverGlassBackground()
+        .alert(strings.clearPartTimeTitle, isPresented: $isShowingClearPartTimeConfirmation) {
+            Button(strings.cancel, role: .cancel) {}
+            Button(strings.clearAll, role: .destructive) {
+                model.clearPartTimeRecords()
+            }
+        } message: {
+            Text(strings.clearPartTimeMessage)
+        }
     }
 
     private var header: some View {
@@ -69,6 +78,8 @@ struct DashboardView: View {
         switch selectedTab {
         case .earnings:
             earningsPanel
+        case .partTime:
+            partTimePanel
         case .goal:
             goalPanel
         case .reminder:
@@ -103,6 +114,96 @@ struct DashboardView: View {
         }
         .padding(8)
         .compactPanel()
+    }
+
+    private var partTimePanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                compactMetric(symbol: "timer", value: model.formattedPartTimeCurrentDuration, tint: model.isPartTimeTracking ? .green : .secondary)
+                compactMetric(symbol: "calendar", value: model.formattedPartTimeTodayDuration, tint: .secondary)
+            }
+
+            HStack(spacing: 7) {
+                compactMetric(symbol: "sum", value: model.formattedPartTimeWeekDuration, tint: .secondary)
+                compactMetric(symbol: "banknote", value: model.formattedPartTimeWeekEarnings, tint: .green)
+            }
+
+            partTimeWeekList
+
+            HStack(spacing: 7) {
+                Button(action: { model.togglePartTimeTracking() }) {
+                    Label(model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime, systemImage: model.isPartTimeTracking ? "stop.circle.fill" : "play.circle.fill")
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                }
+                .buttonStyle(.borderedProminent)
+
+                compactFooterButton(symbolName: "arrow.uturn.backward", label: strings.undo, action: model.undoLastPartTimeEvent)
+                    .disabled(!model.canUndoPartTimeEvent)
+                    .opacity(model.canUndoPartTimeEvent ? 1 : 0.45)
+
+                compactFooterButton(symbolName: "trash", label: strings.clearAll, role: .destructive) {
+                    isShowingClearPartTimeConfirmation = true
+                }
+                .disabled(!model.canClearPartTimeRecords)
+                .opacity(model.canClearPartTimeRecords ? 1 : 0.45)
+            }
+
+            if let error = model.partTimeErrorText {
+                statusLine(error, symbol: "exclamationmark.triangle", color: .orange)
+            } else {
+                statusLine("\(strings.thisMonth): \(model.formattedPartTimeMonthDuration) · \(model.formattedPartTimeMonthEarnings)", symbol: "calendar.badge.clock", color: .secondary)
+            }
+        }
+        .padding(8)
+        .compactPanel()
+    }
+
+    private var partTimeWeekList: some View {
+        let visibleBuckets = model.partTimeSummary.weekBuckets.filter { !$0.sessions.isEmpty }
+        return VStack(alignment: .leading, spacing: 5) {
+            if visibleBuckets.isEmpty {
+                Text(strings.noPartTimeRecords)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+            } else {
+                ForEach(visibleBuckets.prefix(3)) { bucket in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(partTimeDayText(bucket.date))
+                                .font(.system(size: 11, weight: .semibold))
+                            Spacer()
+                            Text(durationText(bucket.totalDuration))
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                        }
+
+                        ForEach(bucket.sessions.prefix(2)) { session in
+                            HStack(spacing: 5) {
+                                Text("\(partTimeTimeText(session.startAt))-\(partTimeTimeText(session.endAt))")
+                                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                                    .monospacedDigit()
+                                Text(durationText(session.duration, compact: true))
+                                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(.secondary)
+                                if let badgeTitle = strings.partTimeSessionBadge(session.endReason) {
+                                    Text(badgeTitle)
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 2)
+                                        .background(Color.orange.opacity(0.12), in: Capsule(style: .continuous))
+                                }
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                    .padding(7)
+                    .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
     }
 
     private var goalPanel: some View {
@@ -250,6 +351,38 @@ struct DashboardView: View {
             .lineLimit(2)
             .minimumScaleFactor(0.78)
     }
+
+    private func durationText(_ duration: TimeInterval, compact: Bool = false) -> String {
+        let totalMinutes = max(0, Int(duration.rounded(.down)) / 60)
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if compact {
+            return hours > 0 ? String(format: "%d:%02d", hours, minutes) : "\(minutes)分"
+        }
+        return "\(hours)小时\(minutes)分钟"
+    }
+
+    private func partTimeDayText(_ date: Date) -> String {
+        Self.partTimeDayFormatter.string(from: date)
+    }
+
+    private func partTimeTimeText(_ date: Date) -> String {
+        Self.partTimeTimeFormatter.string(from: date)
+    }
+
+    private static let partTimeDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_Hans_CN")
+        formatter.dateFormat = "E M/d"
+        return formatter
+    }()
+
+    private static let partTimeTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_Hans_CN")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
 }
 
 private struct DashboardTabButton: View {
@@ -278,6 +411,7 @@ private struct DashboardTabButton: View {
 
 enum DashboardTab: String, CaseIterable, Identifiable {
     case earnings
+    case partTime
     case goal
     case reminder
     case schedule
@@ -288,6 +422,7 @@ enum DashboardTab: String, CaseIterable, Identifiable {
     var symbolName: String {
         switch self {
         case .earnings: "dollarsign.circle"
+        case .partTime: "timer"
         case .goal: "target"
         case .reminder: "bell.badge"
         case .schedule: "calendar"

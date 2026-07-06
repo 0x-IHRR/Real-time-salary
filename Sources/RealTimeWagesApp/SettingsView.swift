@@ -87,6 +87,8 @@ struct SettingsView: View {
             incomeSection
         case .display:
             displaySection
+        case .partTime:
+            partTimeSection
         case .schedule:
             scheduleSection
         case .goal:
@@ -219,6 +221,75 @@ struct SettingsView: View {
                 )
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var partTimeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                metricInputCard(
+                    symbol: "timer",
+                    title: strings.hourlyPartTimeRate,
+                    value: $model.document.settings.partTimeSettings.hourlyRate
+                )
+
+                settingsPanel(alignment: .center) {
+                    currencyPickerCard(
+                        symbol: "banknote",
+                        title: strings.rateCurrency,
+                        selection: partTimeCurrencyBinding
+                    )
+
+                    Label(strings.estimatedPartTimeEarnings, systemImage: "sum")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(model.formattedPartTimeWeekEarnings)
+                        .font(.system(size: 18, weight: .bold))
+                        .monospacedDigit()
+                }
+            }
+
+            settingsPanel {
+                Label(strings.runningTint, systemImage: "paintpalette")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 8) {
+                    ForEach(model.supportedRunningTints, id: \.self) { tint in
+                        Button {
+                            model.document.settings.partTimeSettings.runningTint = tint
+                        } label: {
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(color(for: tint))
+                                    .frame(width: 10, height: 10)
+                                Text(strings.runningTint(tint))
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, 9)
+                            .frame(height: 30)
+                            .background(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(model.document.settings.partTimeSettings.runningTint == tint ? color(for: tint).opacity(0.16) : Color.white.opacity(0.10))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .stroke(model.document.settings.partTimeSettings.runningTint == tint ? color(for: tint).opacity(0.54) : Color.white.opacity(0.16), lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .help(strings.runningTint(tint))
+                    }
+                }
+
+                Label(
+                    model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime,
+                    systemImage: model.isPartTimeTracking ? "stop.circle.fill" : "play.circle.fill"
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(color(for: model.document.settings.partTimeSettings.runningTint))
             }
         }
     }
@@ -507,6 +578,13 @@ struct SettingsView: View {
         )
     }
 
+    private var partTimeCurrencyBinding: Binding<String> {
+        Binding(
+            get: { model.document.settings.partTimeSettings.rateCurrency },
+            set: { model.setPartTimeRateCurrency($0) }
+        )
+    }
+
     private var incomeDisplayModeBinding: Binding<DisplayMode> {
         Binding(
             get: { model.document.settings.incomeProfile.displayMode },
@@ -540,11 +618,27 @@ struct SettingsView: View {
     private func frameAlignment(for alignment: HorizontalAlignment) -> Alignment {
         alignment == .center ? .center : .leading
     }
+
+    private func color(for tint: RunningTint) -> Color {
+        switch tint {
+        case .green:
+            return .green
+        case .blue:
+            return .blue
+        case .orange:
+            return .orange
+        case .pink:
+            return .pink
+        case .purple:
+            return .purple
+        }
+    }
 }
 
 enum SettingsSection: String, CaseIterable, Identifiable {
     case income
     case display
+    case partTime
     case schedule
     case goal
     case reminder
@@ -556,6 +650,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .income: "dollarsign.circle"
         case .display: "slider.horizontal.3"
+        case .partTime: "timer"
         case .schedule: "calendar"
         case .goal: "target"
         case .reminder: "bell.badge"

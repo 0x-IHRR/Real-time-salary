@@ -13,11 +13,14 @@ final class AppModel: ObservableObject {
     }
     @Published var lastError: String?
     @Published var lastNotice: String?
+    @Published private(set) var partTimeRevision: Int = 0
 
     private var autosaveEnabled = false
     private let store: LocalStore
     private let reminderService: any ReminderCreating
     private let rateProvider: any ExchangeRateProviding
+    private let partTimeController: PartTimeWorkController
+    private let partTimeReporter: PartTimeWorkReporter
     private let formatter = WageFormatter()
     private var calendar: Calendar
 
@@ -25,12 +28,18 @@ final class AppModel: ObservableObject {
         store: LocalStore,
         reminderService: any ReminderCreating,
         rateProvider: any ExchangeRateProviding,
+        partTimeStore: (any PartTimeWorkEventStoring)? = nil,
         calendar: Calendar = .current
     ) {
         self.store = store
         self.reminderService = reminderService
         self.rateProvider = rateProvider
         self.calendar = calendar
+        let eventStore = partTimeStore ?? JSONLinesPartTimeWorkEventStore(
+            fileURL: store.fileURL.deletingLastPathComponent().appendingPathComponent("part-time-events.jsonl")
+        )
+        self.partTimeController = PartTimeWorkController(store: eventStore)
+        self.partTimeReporter = PartTimeWorkReporter(calendar: calendar)
         do {
             self.document = try store.load()
         } catch {
@@ -59,12 +68,41 @@ final class AppModel: ObservableObject {
         ["CNY", "USD", "EUR", "JPY", "GBP", "HKD", "SGD", "AUD", "CAD", "CHF"]
     }
 
+    var supportedRunningTints: [RunningTint] {
+        RunningTint.allCases
+    }
+
     func currencySymbol(for currency: String) -> String {
         WageFormatter.symbol(for: currency)
     }
 
     var currentBreakdown: EarningsBreakdown {
         breakdown(at: Date())
+    }
+
+    var isPartTimeTracking: Bool {
+        _ = partTimeRevision
+        return partTimeController.isRunning
+    }
+
+    var canUndoPartTimeEvent: Bool {
+        _ = partTimeRevision
+        return partTimeController.canUndoLastEvent
+    }
+
+    var canClearPartTimeRecords: Bool {
+        _ = partTimeRevision
+        return !partTimeController.isRunning && !partTimeController.events.isEmpty
+    }
+
+    var partTimeSummary: PartTimeWorkSummary {
+        _ = partTimeRevision
+        return partTimeReporter.summary(events: partTimeController.events, now: Date())
+    }
+
+    var partTimeErrorText: String? {
+        _ = partTimeRevision
+        return partTimeController.lastErrorMessage
     }
 
     var statusTitle: String {
@@ -96,6 +134,30 @@ final class AppModel: ObservableObject {
 
     var formattedSecondRate: String {
         strings.secondRate(formatter.format(amount: currentBreakdown.perSecond, currencyCode: document.settings.currencySettings.displayCurrency, fractionDigits: 4))
+    }
+
+    var formattedPartTimeCurrentDuration: String {
+        durationText(partTimeSummary.currentDuration, live: true)
+    }
+
+    var formattedPartTimeTodayDuration: String {
+        durationText(partTimeSummary.todayDuration)
+    }
+
+    var formattedPartTimeWeekDuration: String {
+        durationText(partTimeSummary.weekDuration)
+    }
+
+    var formattedPartTimeMonthDuration: String {
+        durationText(partTimeSummary.monthDuration)
+    }
+
+    var formattedPartTimeWeekEarnings: String {
+        formatPartTimeEarnings(duration: partTimeSummary.weekDuration)
+    }
+
+    var formattedPartTimeMonthEarnings: String {
+        formatPartTimeEarnings(duration: partTimeSummary.monthDuration)
     }
 
     var firstGoalProgress: Double {
@@ -188,6 +250,36 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func togglePartTimeTracking() {
+        partTimeController.toggle(source: .menu)
+        publishPartTimeChange()
+    }
+
+    func stopPartTimeTrackingForLifecycle(note: String) {
+        partTimeController.stop(source: .lifecycle, reason: .automatic(note: note))
+        publishPartTimeChange()
+    }
+
+    func undoLastPartTimeEvent() {
+        partTimeController.removeLastEvent()
+        publishPartTimeChange()
+    }
+
+    func clearPartTimeRecords() {
+        partTimeController.clearAllEvents()
+        publishPartTimeChange()
+    }
+
+    func clearPartTimeError() {
+        partTimeController.clearError()
+        publishPartTimeChange()
+    }
+
+    func refreshPartTimeDisplayIfNeeded() {
+        guard partTimeController.isRunning else { return }
+        partTimeRevision += 1
+    }
+
     func refreshRates() {
         let settings = document.settings.currencySettings
         guard settings.salaryCurrency.uppercased() != settings.displayCurrency.uppercased() else {
@@ -222,6 +314,13 @@ final class AppModel: ObservableObject {
         guard document.settings.currencySettings.displayCurrency != normalized else { return }
         document.settings.currencySettings.displayCurrency = normalized
         refreshRatesIfNeeded()
+    }
+
+    func setPartTimeRateCurrency(_ currency: String) {
+        let normalized = normalizedCurrency(currency)
+        guard document.settings.partTimeSettings.rateCurrency != normalized else { return }
+        document.settings.partTimeSettings.rateCurrency = normalized
+        saveSilently()
     }
 
     func applyLoginLaunchPreference() {
@@ -363,6 +462,45 @@ final class AppModel: ObservableObject {
     private func normalizedCurrency(_ currency: String) -> String {
         let uppercased = currency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         return supportedFiatCurrencies.contains(uppercased) ? uppercased : "CNY"
+    }
+
+    private func publishPartTimeChange() {
+        partTimeRevision += 1
+        if let message = partTimeController.lastErrorMessage {
+            lastError = message
+        }
+    }
+
+    private func durationText(_ duration: TimeInterval, live: Bool = false) -> String {
+        let totalSeconds = max(0, Int(duration.rounded(.down)))
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        let seconds = totalSeconds % 60
+
+        if live && hours == 0 && minutes == 0 {
+            return language == .english ? "\(seconds)s" : "\(seconds)秒"
+        }
+
+        if live {
+            return language == .english
+                ? String(format: "%dh %dm %02ds", hours, minutes, seconds)
+                : String(format: "%d小时%d分%02d秒", hours, minutes, seconds)
+        }
+
+        return language == .english
+            ? String(format: "%dh %dm", hours, minutes)
+            : String(format: "%d小时%d分钟", hours, minutes)
+    }
+
+    private func formatPartTimeEarnings(duration: TimeInterval) -> String {
+        let settings = document.settings.partTimeSettings
+        guard settings.hourlyRate > 0 else {
+            return formatter.format(amount: 0, currencyCode: settings.rateCurrency, fractionDigits: 2)
+        }
+
+        let hours = Decimal(duration / 3600)
+        let amount = settings.hourlyRate * hours
+        return formatter.format(amount: amount, currencyCode: settings.rateCurrency, fractionDigits: 2)
     }
 
     private func backfillEvaluationDates(from start: Date, to end: Date) -> [Date] {

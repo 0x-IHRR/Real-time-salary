@@ -10,6 +10,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var displaySettings: DisplaySettings
     public var workSchedule: WorkSchedule
     public var currencySettings: CurrencySettings
+    public var partTimeSettings: PartTimeSettings
     public var goals: [Goal]
     public var loginLaunchPreferred: Bool
     public var quietMode: Bool
@@ -19,6 +20,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         displaySettings: DisplaySettings = DisplaySettings(),
         workSchedule: WorkSchedule = .standardWeek,
         currencySettings: CurrencySettings = CurrencySettings(),
+        partTimeSettings: PartTimeSettings = PartTimeSettings(),
         goals: [Goal] = [Goal.defaultSavingGoal()],
         loginLaunchPreferred: Bool = false,
         quietMode: Bool = false
@@ -27,9 +29,33 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.displaySettings = displaySettings
         self.workSchedule = workSchedule
         self.currencySettings = currencySettings
+        self.partTimeSettings = partTimeSettings
         self.goals = goals
         self.loginLaunchPreferred = loginLaunchPreferred
         self.quietMode = quietMode
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case incomeProfile
+        case displaySettings
+        case workSchedule
+        case currencySettings
+        case partTimeSettings
+        case goals
+        case loginLaunchPreferred
+        case quietMode
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.incomeProfile = try container.decodeIfPresent(IncomeProfile.self, forKey: .incomeProfile) ?? IncomeProfile(amount: Decimal(30_000), period: .monthly)
+        self.displaySettings = try container.decodeIfPresent(DisplaySettings.self, forKey: .displaySettings) ?? DisplaySettings()
+        self.workSchedule = try container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule) ?? .standardWeek
+        self.currencySettings = try container.decodeIfPresent(CurrencySettings.self, forKey: .currencySettings) ?? CurrencySettings()
+        self.partTimeSettings = try container.decodeIfPresent(PartTimeSettings.self, forKey: .partTimeSettings) ?? PartTimeSettings()
+        self.goals = try container.decodeIfPresent([Goal].self, forKey: .goals) ?? [Goal.defaultSavingGoal()]
+        self.loginLaunchPreferred = try container.decodeIfPresent(Bool.self, forKey: .loginLaunchPreferred) ?? false
+        self.quietMode = try container.decodeIfPresent(Bool.self, forKey: .quietMode) ?? false
     }
 }
 
@@ -90,6 +116,43 @@ public struct CurrencySettings: Codable, Equatable, Sendable {
         self.salaryCurrency = salaryCurrency
         self.displayCurrency = displayCurrency
         self.autoRefreshRates = autoRefreshRates
+    }
+}
+
+public enum RunningTint: String, Codable, CaseIterable, Sendable {
+    case green
+    case blue
+    case orange
+    case pink
+    case purple
+}
+
+public struct PartTimeSettings: Codable, Equatable, Sendable {
+    public var hourlyRate: Decimal
+    public var rateCurrency: String
+    public var runningTint: RunningTint
+
+    public init(
+        hourlyRate: Decimal = 0,
+        rateCurrency: String = "CNY",
+        runningTint: RunningTint = .green
+    ) {
+        self.hourlyRate = hourlyRate
+        self.rateCurrency = rateCurrency
+        self.runningTint = runningTint
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hourlyRate
+        case rateCurrency
+        case runningTint
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.hourlyRate = try container.decodeIfPresent(Decimal.self, forKey: .hourlyRate) ?? 0
+        self.rateCurrency = try container.decodeIfPresent(String.self, forKey: .rateCurrency) ?? "CNY"
+        self.runningTint = try container.decodeIfPresent(RunningTint.self, forKey: .runningTint) ?? .green
     }
 }
 
