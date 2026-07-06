@@ -22,7 +22,7 @@ struct DashboardView: View {
         }
         .padding(10)
         .frame(width: 276)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .popoverGlassBackground()
     }
 
     private var header: some View {
@@ -60,10 +60,10 @@ struct DashboardView: View {
             }
         }
         .padding(3)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.86), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                .stroke(Color.white.opacity(0.20), lineWidth: 1)
         )
     }
 
@@ -225,7 +225,11 @@ struct DashboardView: View {
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, minHeight: 28)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.78), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .stroke(Color.white.opacity(0.16), lineWidth: 1)
+        )
     }
 
     private func compactFooterButton(symbolName: String, label: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
@@ -234,7 +238,8 @@ struct DashboardView: View {
                 .font(.system(size: 16, weight: .semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.82), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .subtleHover(cornerRadius: 10)
         }
         .buttonStyle(.plain)
         .help(label)
@@ -266,6 +271,7 @@ private struct DashboardTabButton: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
                 )
+                .subtleHover(cornerRadius: 10, isActive: isSelected)
         }
         .buttonStyle(.plain)
         .help(label)
@@ -313,17 +319,17 @@ private struct TinySparkline: View {
         }
         .frame(height: 32)
         .padding(6)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.78), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityHidden(true)
     }
 }
 
 private extension View {
     func compactPanel() -> some View {
-        background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
             )
     }
 }

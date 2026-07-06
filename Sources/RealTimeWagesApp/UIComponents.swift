@@ -5,18 +5,47 @@ struct PanelBackground: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
             )
-            .shadow(color: .black.opacity(0.10), radius: 14, x: 0, y: 8)
+            .shadow(color: .black.opacity(0.08), radius: 14, x: 0, y: 8)
     }
 }
 
 extension View {
     func panelBackground(cornerRadius: CGFloat = 16) -> some View {
         modifier(PanelBackground(cornerRadius: cornerRadius))
+    }
+
+    func popoverGlassBackground() -> some View {
+        background(.ultraThinMaterial)
+    }
+
+    func subtleHover(cornerRadius: CGFloat = 10, isActive: Bool = false) -> some View {
+        modifier(SubtleHoverFeedback(cornerRadius: cornerRadius, isActive: isActive))
+    }
+}
+
+private struct SubtleHoverFeedback: ViewModifier {
+    var cornerRadius: CGFloat
+    var isActive: Bool
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color.white.opacity(isHovered && !isActive ? 0.14 : 0))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(Color.white.opacity(isHovered ? 0.30 : 0), lineWidth: 1)
+            )
+            .scaleEffect(isHovered ? 1.015 : 1)
+            .animation(.easeOut(duration: 0.14), value: isHovered)
+            .onHover { isHovered = $0 }
     }
 }
 
@@ -59,12 +88,13 @@ struct IconRailButton: View {
                 .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.78))
                 .background(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(isSelected ? Color.accentColor : Color(nsColor: .controlBackgroundColor))
+                        .fill(isSelected ? Color.accentColor : Color.white.opacity(0.12))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .stroke(Color.primary.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
                 )
+                .subtleHover(cornerRadius: 11, isActive: isSelected)
         }
         .buttonStyle(.plain)
         .help(label)
@@ -83,7 +113,8 @@ struct IconOnlyButton: View {
             Image(systemName: symbolName)
                 .font(.system(size: 15, weight: .semibold))
                 .frame(width: 30, height: 28)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .subtleHover(cornerRadius: 8)
         }
         .buttonStyle(.plain)
         .help(label)
@@ -112,7 +143,7 @@ struct MiniSparkline: View {
         }
         .frame(height: 38)
         .padding(8)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.78), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -132,10 +163,12 @@ struct SegmentChip: View {
                 .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(isSelected ? Color.accentColor : Color(nsColor: .controlBackgroundColor))
+                        .fill(isSelected ? Color.accentColor : Color.white.opacity(0.12))
                 )
+                .subtleHover(cornerRadius: 9, isActive: isSelected)
         }
         .buttonStyle(.plain)
+        .help(title)
         .accessibilityLabel(title)
     }
 }
@@ -153,8 +186,9 @@ struct DayChip: View {
                 .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(isSelected ? Color.accentColor : Color(nsColor: .controlBackgroundColor))
+                        .fill(isSelected ? Color.accentColor : Color.white.opacity(0.12))
                 )
+                .subtleHover(cornerRadius: 9, isActive: isSelected)
         }
         .buttonStyle(.plain)
         .help(title)

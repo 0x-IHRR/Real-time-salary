@@ -28,7 +28,7 @@ struct SettingsView: View {
             .scrollIndicators(.hidden)
         }
         .frame(width: 600, height: 360)
-        .background(.ultraThinMaterial)
+        .popoverGlassBackground()
         .onChange(of: model.document.settings.displaySettings.language) { _ in
             onLanguageChange()
         }
@@ -51,7 +51,7 @@ struct SettingsView: View {
         .background(.thinMaterial)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(Color.primary.opacity(0.08))
+                .fill(Color.white.opacity(0.18))
                 .frame(height: 1)
         }
     }
@@ -176,6 +176,7 @@ struct SettingsView: View {
                             .frame(height: 34)
                     }
                     .buttonStyle(.bordered)
+                    .help(strings.refreshExchangeRate)
                 }
 
                 Label(
@@ -357,7 +358,7 @@ struct SettingsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: frameAlignment(for: alignment))
-        .settingsGlassPanel(cornerRadius: 12)
+        .panelBackground(cornerRadius: 12)
     }
 
     private func metricInputCard(symbol: String, title: String, value: Binding<Decimal>) -> some View {
@@ -516,30 +517,11 @@ private struct SettingsFunctionButton: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .stroke(Color.white.opacity(isSelected ? 0.34 : 0.16), lineWidth: 1)
             )
+            .subtleHover(cornerRadius: 12, isActive: isSelected)
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(label)
         .accessibilityLabel(label)
-    }
-}
-
-private struct SettingsGlassPanel: ViewModifier {
-    var cornerRadius: CGFloat
-
-    func body(content: Content) -> some View {
-        content
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.08), radius: 16, x: 0, y: 8)
-    }
-}
-
-private extension View {
-    func settingsGlassPanel(cornerRadius: CGFloat = 12) -> some View {
-        modifier(SettingsGlassPanel(cornerRadius: cornerRadius))
     }
 }
