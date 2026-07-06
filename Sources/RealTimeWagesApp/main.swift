@@ -150,7 +150,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentSize = size
         popover.contentViewController = contentViewController
 
-        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         self.popover = popover
         installPopoverDismissMonitors()
