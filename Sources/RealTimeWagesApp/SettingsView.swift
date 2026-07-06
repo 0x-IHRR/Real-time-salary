@@ -333,6 +333,9 @@ struct SettingsView: View {
 
                 HStack(spacing: 10) {
                     metricInputCard(symbol: "target", title: strings.trigger, value: bindingForFirstGoal!.triggerAmount)
+                    settingsPanel(alignment: .center) {
+                        currencyPickerCard(symbol: "coloncurrencysign.circle", title: strings.goalCurrency, selection: firstGoalCurrencyBinding)
+                    }
                     metricInputCard(symbol: "tray.and.arrow.down", title: strings.save, value: bindingForFirstGoal!.saveAmount)
                 }
 
@@ -544,6 +547,15 @@ struct SettingsView: View {
         return Binding(
             get: { model.document.settings.goals[0] },
             set: { model.document.settings.goals[0] = $0 }
+        )
+    }
+
+    private var firstGoalCurrencyBinding: Binding<String> {
+        Binding(
+            get: {
+                model.document.settings.goals.first?.currencyCode ?? model.document.settings.currencySettings.displayCurrency
+            },
+            set: { model.setFirstGoalCurrency($0) }
         )
     }
 

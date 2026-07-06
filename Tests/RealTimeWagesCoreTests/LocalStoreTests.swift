@@ -82,4 +82,70 @@ struct LocalStoreTests {
         #expect(decoded.partTimeSettings.rateCurrency == "CNY")
         #expect(decoded.partTimeSettings.runningTint == .green)
     }
+
+    @Test("old goals inherit the saved display currency")
+    func oldGoalsInheritSavedDisplayCurrency() throws {
+        let data = """
+        {
+          "incomeProfile": {
+            "amount": 30000,
+            "period": "monthly",
+            "salaryCurrency": "USD",
+            "accrualMode": "naturalCalendar",
+            "displayMode": "naturalTime"
+          },
+          "displaySettings": {
+            "language": "simplifiedChinese",
+            "showLabel": true,
+            "labelText": "今日已赚",
+            "decimalPlaces": 0,
+            "refreshInterval": 1,
+            "compactMode": false
+          },
+          "workSchedule": {
+            "weekdays": [2, 3, 4, 5, 6],
+            "start": { "hour": 9, "minute": 0 },
+            "end": { "hour": 18, "minute": 0 },
+            "lunchBreakEnabled": false,
+            "lunchStart": { "hour": 12, "minute": 0 },
+            "lunchEnd": { "hour": 13, "minute": 0 }
+          },
+          "currencySettings": {
+            "salaryCurrency": "USD",
+            "displayCurrency": "USD",
+            "autoRefreshRates": true
+          },
+          "goals": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "name": "Saving goal",
+              "kind": "saving",
+              "triggerAmount": 500,
+              "saveAmount": 100,
+              "destination": "Savings",
+              "period": "daily",
+              "isRepeating": false,
+              "backfillPolicy": "merged",
+              "reminderAction": {
+                "enabled": true,
+                "titleTemplate": "Save {saveAmount} to {destination}",
+                "noteTemplate": "Goal reached: earned {triggerAmount}.",
+                "timing": "todayEvening",
+                "fixedHour": 20,
+                "fixedMinute": 0
+              },
+              "effectStyle": "restrained",
+              "enabled": true,
+              "createdAt": 0
+            }
+          ],
+          "loginLaunchPreferred": false,
+          "quietMode": false
+        }
+        """.data(using: .utf8)!
+
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+
+        #expect(decoded.goals.first?.currencyCode == "USD")
+    }
 }

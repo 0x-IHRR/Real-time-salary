@@ -63,6 +63,7 @@ public struct Goal: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     public var kind: GoalKind
     public var triggerAmount: Decimal
+    public var currencyCode: String
     public var saveAmount: Decimal
     public var destination: String
     public var period: GoalPeriod
@@ -78,6 +79,7 @@ public struct Goal: Codable, Equatable, Identifiable, Sendable {
         name: String,
         kind: GoalKind,
         triggerAmount: Decimal,
+        currencyCode: String = "CNY",
         saveAmount: Decimal,
         destination: String,
         period: GoalPeriod,
@@ -92,6 +94,7 @@ public struct Goal: Codable, Equatable, Identifiable, Sendable {
         self.name = name
         self.kind = kind
         self.triggerAmount = triggerAmount
+        self.currencyCode = Self.normalizedCurrencyCode(currencyCode)
         self.saveAmount = saveAmount
         self.destination = destination
         self.period = period
@@ -108,6 +111,7 @@ public struct Goal: Codable, Equatable, Identifiable, Sendable {
             name: "Saving goal",
             kind: .saving,
             triggerAmount: Decimal(500),
+            currencyCode: "CNY",
             saveAmount: Decimal(100),
             destination: "Savings",
             period: .daily,
@@ -118,6 +122,47 @@ public struct Goal: Codable, Equatable, Identifiable, Sendable {
             enabled: false,
             createdAt: now
         )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case kind
+        case triggerAmount
+        case currencyCode
+        case saveAmount
+        case destination
+        case period
+        case isRepeating
+        case backfillPolicy
+        case reminderAction
+        case effectStyle
+        case enabled
+        case createdAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.kind = try container.decode(GoalKind.self, forKey: .kind)
+        self.triggerAmount = try container.decode(Decimal.self, forKey: .triggerAmount)
+        self.currencyCode = Self.normalizedCurrencyCode(
+            try container.decodeIfPresent(String.self, forKey: .currencyCode) ?? ""
+        )
+        self.saveAmount = try container.decode(Decimal.self, forKey: .saveAmount)
+        self.destination = try container.decode(String.self, forKey: .destination)
+        self.period = try container.decode(GoalPeriod.self, forKey: .period)
+        self.isRepeating = try container.decode(Bool.self, forKey: .isRepeating)
+        self.backfillPolicy = try container.decode(BackfillPolicy.self, forKey: .backfillPolicy)
+        self.reminderAction = try container.decode(ReminderAction.self, forKey: .reminderAction)
+        self.effectStyle = try container.decode(EffectStyle.self, forKey: .effectStyle)
+        self.enabled = try container.decode(Bool.self, forKey: .enabled)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
+
+    private static func normalizedCurrencyCode(_ currencyCode: String) -> String {
+        currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }
 }
 

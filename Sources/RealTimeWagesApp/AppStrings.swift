@@ -56,6 +56,7 @@ struct AppStrings {
     var salary: String { text("Salary", "薪资") }
     var displayCurrency: String { text("Calculate in", "计算法币") }
     var salaryCurrency: String { text("Paid in", "发薪币种") }
+    var goalCurrency: String { text("Goal currency", "目标币种") }
     var conversionRoute: String { text("Conversion", "换算路径") }
     var chooseCurrency: String { text("Choose currency", "选择法币") }
     var refreshExchangeRate: String { text("Refresh exchange rate", "刷新汇率") }

@@ -53,7 +53,15 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.workSchedule = try container.decodeIfPresent(WorkSchedule.self, forKey: .workSchedule) ?? .standardWeek
         self.currencySettings = try container.decodeIfPresent(CurrencySettings.self, forKey: .currencySettings) ?? CurrencySettings()
         self.partTimeSettings = try container.decodeIfPresent(PartTimeSettings.self, forKey: .partTimeSettings) ?? PartTimeSettings()
-        self.goals = try container.decodeIfPresent([Goal].self, forKey: .goals) ?? [Goal.defaultSavingGoal()]
+        let decodedGoals = try container.decodeIfPresent([Goal].self, forKey: .goals) ?? [Goal.defaultSavingGoal()]
+        let fallbackGoalCurrency = self.currencySettings.displayCurrency.uppercased()
+        self.goals = decodedGoals.map { goal in
+            var migrated = goal
+            if migrated.currencyCode.isEmpty {
+                migrated.currencyCode = fallbackGoalCurrency
+            }
+            return migrated
+        }
         self.loginLaunchPreferred = try container.decodeIfPresent(Bool.self, forKey: .loginLaunchPreferred) ?? false
         self.quietMode = try container.decodeIfPresent(Bool.self, forKey: .quietMode) ?? false
     }

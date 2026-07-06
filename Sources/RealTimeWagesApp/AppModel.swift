@@ -164,7 +164,9 @@ final class AppModel: ObservableObject {
 
     var firstGoalProgress: Double {
         guard let goal = document.settings.goals.first, goal.triggerAmount > 0 else { return 0 }
-        let amount = periodEarnings().amount(for: goal.period)
+        guard let amount = periodEarnings(at: Date(), currencyCode: goal.currencyCode)?.amount(for: goal.period) else {
+            return 0
+        }
         let ratio = NSDecimalNumber(decimal: amount)
             .dividing(by: NSDecimalNumber(decimal: goal.triggerAmount))
             .doubleValue
@@ -179,7 +181,7 @@ final class AppModel: ObservableObject {
         guard let goal = document.settings.goals.first else { return strings.noGoal }
         let target = formatter.format(
             amount: goal.triggerAmount,
-            currencyCode: document.settings.currencySettings.displayCurrency,
+            currencyCode: goal.currencyCode,
             fractionDigits: 0
         )
         return target
@@ -217,11 +219,11 @@ final class AppModel: ObservableObject {
         guard let goal = document.settings.goals.first else {
             return strings.noGoalConfigured
         }
-        let earnings = periodEarnings()
-        let amount = earnings.amount(for: goal.period)
-        let currency = document.settings.currencySettings.displayCurrency
-        let earned = formatter.format(amount: amount, currencyCode: currency, fractionDigits: 0)
-        let target = formatter.format(amount: goal.triggerAmount, currencyCode: currency, fractionDigits: 0)
+        let amount = periodEarnings(at: Date(), currencyCode: goal.currencyCode)?.amount(for: goal.period)
+        let earned = amount.map {
+            formatter.format(amount: $0, currencyCode: goal.currencyCode, fractionDigits: 0)
+        } ?? "--"
+        let target = formatter.format(amount: goal.triggerAmount, currencyCode: goal.currencyCode, fractionDigits: 0)
         return "\(goal.name): \(earned) / \(target)"
     }
 
@@ -278,15 +280,17 @@ final class AppModel: ObservableObject {
 
     func refreshRates() {
         let settings = document.settings.currencySettings
-        guard settings.salaryCurrency.uppercased() != settings.displayCurrency.uppercased() else {
+        let salaryCurrency = settings.salaryCurrency.uppercased()
+        let targetCurrencies = rateTargetCurrencies()
+        guard !targetCurrencies.isEmpty else {
             lastNotice = strings.sameCurrency
             return
         }
         Task {
             do {
                 let snapshot = try await rateProvider.latestRates(
-                    baseCurrency: settings.salaryCurrency,
-                    targetCurrencies: [settings.displayCurrency]
+                    baseCurrency: salaryCurrency,
+                    targetCurrencies: targetCurrencies
                 )
                 document.exchangeRateSnapshot = snapshot
                 save()
@@ -295,6 +299,14 @@ final class AppModel: ObservableObject {
                 lastError = language == .english ? "Exchange rate refresh failed: \(error.localizedDescription)" : "刷新汇率失败：\(error.localizedDescription)"
             }
         }
+    }
+
+    func setFirstGoalCurrency(_ currency: String) {
+        guard !document.settings.goals.isEmpty else { return }
+        let normalized = normalizedCurrency(currency)
+        guard document.settings.goals[0].currencyCode != normalized else { return }
+        document.settings.goals[0].currencyCode = normalized
+        refreshRatesIfNeeded()
     }
 
     func setSalaryCurrency(_ currency: String) {
@@ -347,12 +359,15 @@ final class AppModel: ObservableObject {
 
     private func processGoals(at date: Date, showEffect: @escaping (EffectStyle, String) -> Void) {
         let engine = GoalEngine(calendar: calendar)
-        let triggers = engine.evaluate(
-            goals: document.settings.goals,
-            earnings: periodEarnings(at: date),
-            at: date,
-            existingTriggerIds: document.history.triggerIds
-        )
+        let triggers = document.settings.goals.flatMap { goal -> [GoalTrigger] in
+            guard let earnings = periodEarnings(at: date, currencyCode: goal.currencyCode) else { return [] }
+            return engine.evaluate(
+                goal: goal,
+                earnings: earnings,
+                at: date,
+                existingTriggerIds: document.history.triggerIds
+            )
+        }
         guard !triggers.isEmpty else { return }
 
         for trigger in triggers {
@@ -385,8 +400,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func periodEarnings(at date: Date = Date()) -> PeriodEarnings {
-        let today = breakdown(at: date).earnedToday
+    private func periodEarnings(at date: Date = Date(), currencyCode: String) -> PeriodEarnings? {
+        let targetCurrency = normalizedCurrency(currencyCode)
+        guard let today = convertedBreakdown(at: date, to: targetCurrency)?.earnedToday else {
+            return nil
+        }
         let day = calendar.component(.day, from: date)
         let weekday = max(calendar.component(.weekday, from: date), 1)
         let dailyNumber = NSDecimalNumber(decimal: today)
@@ -395,46 +413,53 @@ final class AppModel: ObservableObject {
             weekly: dailyNumber.multiplying(by: NSDecimalNumber(value: weekday)).decimalValue,
             monthly: dailyNumber.multiplying(by: NSDecimalNumber(value: day)).decimalValue,
             cumulative: document.history.dailySnapshots.reduce(today) { partial, snapshot in
-                partial + snapshot.earnedAmount
+                partial + (convertAmount(snapshot.earnedAmount, from: snapshot.currency, to: targetCurrency) ?? 0)
             }
         )
     }
 
     private func breakdown(at date: Date) -> EarningsBreakdown {
+        convertedBreakdown(at: date, to: document.settings.currencySettings.displayCurrency) ?? rawBreakdown(at: date)
+    }
+
+    private func rawBreakdown(at date: Date) -> EarningsBreakdown {
         let settings = document.settings
         var profile = settings.incomeProfile
         profile.salaryCurrency = settings.currencySettings.salaryCurrency
-        let raw = EarningsCalculator(calendar: calendar, workSchedule: settings.workSchedule)
+        return EarningsCalculator(calendar: calendar, workSchedule: settings.workSchedule)
             .calculate(profile: profile, at: date)
-        return convert(raw)
     }
 
-    private func convert(_ breakdown: EarningsBreakdown) -> EarningsBreakdown {
+    private func convertedBreakdown(at date: Date, to targetCurrency: String) -> EarningsBreakdown? {
+        convert(rawBreakdown(at: date), to: targetCurrency)
+    }
+
+    private func convert(_ breakdown: EarningsBreakdown, to targetCurrency: String) -> EarningsBreakdown? {
         let settings = document.settings.currencySettings
         do {
             let converter = CurrencyConverter()
             let earned = try converter.convert(
                 amount: breakdown.earnedToday,
                 from: settings.salaryCurrency,
-                to: settings.displayCurrency,
+                to: targetCurrency,
                 using: document.exchangeRateSnapshot
             )
             let perSecond = try converter.convert(
                 amount: breakdown.perSecond,
                 from: settings.salaryCurrency,
-                to: settings.displayCurrency,
+                to: targetCurrency,
                 using: document.exchangeRateSnapshot
             )
             let perMinute = try converter.convert(
                 amount: breakdown.perMinute,
                 from: settings.salaryCurrency,
-                to: settings.displayCurrency,
+                to: targetCurrency,
                 using: document.exchangeRateSnapshot
             )
             let perHour = try converter.convert(
                 amount: breakdown.perHour,
                 from: settings.salaryCurrency,
-                to: settings.displayCurrency,
+                to: targetCurrency,
                 using: document.exchangeRateSnapshot
             )
             return EarningsBreakdown(
@@ -442,10 +467,23 @@ final class AppModel: ObservableObject {
                 perSecond: perSecond,
                 perMinute: perMinute,
                 perHour: perHour,
-                currency: settings.displayCurrency
+                currency: targetCurrency
             )
         } catch {
-            return breakdown
+            return nil
+        }
+    }
+
+    private func convertAmount(_ amount: Decimal, from sourceCurrency: String, to targetCurrency: String) -> Decimal? {
+        do {
+            return try CurrencyConverter().convert(
+                amount: amount,
+                from: sourceCurrency,
+                to: targetCurrency,
+                using: document.exchangeRateSnapshot
+            )
+        } catch {
+            return nil
         }
     }
 
@@ -453,6 +491,15 @@ final class AppModel: ObservableObject {
         saveSilently()
         guard document.settings.currencySettings.autoRefreshRates else { return }
         refreshRates()
+    }
+
+    private func rateTargetCurrencies() -> [String] {
+        let salaryCurrency = document.settings.currencySettings.salaryCurrency.uppercased()
+        let candidates = [document.settings.currencySettings.displayCurrency]
+            + document.settings.goals.map(\.currencyCode)
+        return Array(
+            Set(candidates.map(normalizedCurrency).filter { $0 != salaryCurrency })
+        ).sorted()
     }
 
     private func normalizedCurrency(_ currency: String) -> String {
