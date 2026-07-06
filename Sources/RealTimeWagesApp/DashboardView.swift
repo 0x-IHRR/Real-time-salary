@@ -21,7 +21,7 @@ struct DashboardView: View {
             footer
         }
         .padding(10)
-        .frame(width: 300)
+        .frame(width: 276)
         .popoverGlassBackground()
         .alert(strings.clearPartTimeTitle, isPresented: $isShowingClearPartTimeConfirmation) {
             Button(strings.cancel, role: .cancel) {}
@@ -117,44 +117,47 @@ struct DashboardView: View {
     }
 
     private var partTimePanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 7) {
-                compactMetric(symbol: "timer", value: model.formattedPartTimeCurrentDuration, tint: model.isPartTimeTracking ? .green : .secondary)
-                compactMetric(symbol: "calendar", value: model.formattedPartTimeTodayDuration, tint: .secondary)
-            }
-
-            HStack(spacing: 7) {
-                compactMetric(symbol: "sum", value: model.formattedPartTimeWeekDuration, tint: .secondary)
-                compactMetric(symbol: "banknote", value: model.formattedPartTimeWeekEarnings, tint: .green)
-            }
-
-            partTimeWeekList
-
-            HStack(spacing: 7) {
-                Button(action: { model.togglePartTimeTracking() }) {
-                    Label(model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime, systemImage: model.isPartTimeTracking ? "stop.circle.fill" : "play.circle.fill")
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 30)
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 7) {
+                    compactMetric(symbol: "timer", value: model.formattedPartTimeCurrentDuration, tint: model.isPartTimeTracking ? .green : .secondary)
+                    compactMetric(symbol: "calendar", value: model.formattedPartTimeTodayDuration, tint: .secondary)
                 }
-                .buttonStyle(.borderedProminent)
 
-                compactFooterButton(symbolName: "arrow.uturn.backward", label: strings.undo, action: model.undoLastPartTimeEvent)
-                    .disabled(!model.canUndoPartTimeEvent)
-                    .opacity(model.canUndoPartTimeEvent ? 1 : 0.45)
-
-                compactFooterButton(symbolName: "trash", label: strings.clearAll, role: .destructive) {
-                    isShowingClearPartTimeConfirmation = true
+                HStack(spacing: 7) {
+                    compactMetric(symbol: "sum", value: model.formattedPartTimeWeekDuration, tint: .secondary)
+                    compactMetric(symbol: "banknote", value: model.formattedPartTimeWeekEarnings, tint: .green)
                 }
-                .disabled(!model.canClearPartTimeRecords)
-                .opacity(model.canClearPartTimeRecords ? 1 : 0.45)
-            }
 
-            if let error = model.partTimeErrorText {
-                statusLine(error, symbol: "exclamationmark.triangle", color: .orange)
-            } else {
-                statusLine("\(strings.thisMonth): \(model.formattedPartTimeMonthDuration) · \(model.formattedPartTimeMonthEarnings)", symbol: "calendar.badge.clock", color: .secondary)
+                HStack(spacing: 7) {
+                    Button(action: { model.togglePartTimeTracking() }) {
+                        Label(model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime, systemImage: model.isPartTimeTracking ? "stop.circle.fill" : "play.circle.fill")
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 28)
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    compactFooterButton(symbolName: "arrow.uturn.backward", label: strings.undo, action: model.undoLastPartTimeEvent)
+                        .disabled(!model.canUndoPartTimeEvent)
+                        .opacity(model.canUndoPartTimeEvent ? 1 : 0.45)
+
+                    compactFooterButton(symbolName: "trash", label: strings.clearAll, role: .destructive) {
+                        isShowingClearPartTimeConfirmation = true
+                    }
+                    .disabled(!model.canClearPartTimeRecords)
+                    .opacity(model.canClearPartTimeRecords ? 1 : 0.45)
+                }
+
+                partTimeWeekList
+
+                if let error = model.partTimeErrorText {
+                    statusLine(error, symbol: "exclamationmark.triangle", color: .orange)
+                } else {
+                    statusLine("\(strings.thisMonth): \(model.formattedPartTimeMonthDuration) · \(model.formattedPartTimeMonthEarnings)", symbol: "calendar.badge.clock", color: .secondary)
+                }
             }
         }
+        .frame(height: 92)
         .padding(8)
         .compactPanel()
     }
@@ -395,7 +398,7 @@ private struct DashboardTabButton: View {
         Button(action: action) {
             Image(systemName: symbolName)
                 .font(.system(size: 15, weight: .semibold))
-                .frame(width: 41, height: 30)
+                .frame(width: 35, height: 30)
                 .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)

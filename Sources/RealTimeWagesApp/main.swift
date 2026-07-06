@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lifecycleTokens: [NSObjectProtocol] = []
     private var lifecycleDistributedNames: [Notification.Name] = []
 
-    private static let dashboardPopoverSize = NSSize(width: 300, height: 340)
+    private static let dashboardPopoverSize = NSSize(width: 276, height: 258)
     private static let settingsPopoverSize = NSSize(width: 600, height: 360)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
