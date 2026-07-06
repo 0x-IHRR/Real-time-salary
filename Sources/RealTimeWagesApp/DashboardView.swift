@@ -6,6 +6,8 @@ struct DashboardView: View {
     var onOpenSettings: () -> Void
     var onQuit: () -> Void
 
+    private static let panelHeight: CGFloat = 118
+
     @State private var selectedTab: DashboardTab = .earnings
     @State private var isShowingClearPartTimeConfirmation = false
 
@@ -14,14 +16,16 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             header
             tabStrip
             activePanel
+                .frame(height: Self.panelHeight)
+            Spacer(minLength: 0)
             footer
         }
         .padding(10)
-        .frame(width: 276, height: 258, alignment: .top)
+        .frame(width: 276, height: 258)
         .popoverGlassBackground()
         .alert(strings.clearPartTimeTitle, isPresented: $isShowingClearPartTimeConfirmation) {
             Button(strings.cancel, role: .cancel) {}
@@ -92,119 +96,75 @@ struct DashboardView: View {
     }
 
     private var earningsPanel: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(spacing: 9) {
             HStack(spacing: 7) {
                 compactMetric(symbol: "clock", value: model.formattedHourlyRate, tint: .secondary)
                 compactMetric(symbol: "timer", value: model.formattedSecondRate, tint: .secondary)
             }
 
-            HStack(spacing: 7) {
-                Image(systemName: model.displayModeSymbolName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Text(model.displayModeHelp)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                Spacer(minLength: 0)
-            }
+            statusLine(model.displayModeHelp, symbol: model.displayModeSymbolName, color: .secondary)
         }
         .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
     }
 
     private var partTimePanel: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 7) {
-                    compactMetric(symbol: "timer", value: model.formattedPartTimeCurrentDuration, tint: model.isPartTimeTracking ? .green : .secondary)
-                    compactMetric(symbol: "calendar", value: model.formattedPartTimeTodayDuration, tint: .secondary)
+        VStack(spacing: 6) {
+            HStack(spacing: 7) {
+                compactMetric(symbol: "timer", value: model.formattedPartTimeCurrentDuration, tint: model.isPartTimeTracking ? .green : .secondary)
+                compactMetric(symbol: "calendar", value: model.formattedPartTimeTodayDuration, tint: .secondary)
+            }
+
+            HStack(spacing: 7) {
+                compactMetric(symbol: "sum", value: model.formattedPartTimeWeekDuration, tint: .secondary)
+                compactMetric(symbol: "banknote", value: model.formattedPartTimeWeekEarnings, tint: .green)
+            }
+
+            HStack(spacing: 7) {
+                partTimePrimaryButton
+
+                compactFooterButton(symbolName: "arrow.uturn.backward", label: strings.undo, action: model.undoLastPartTimeEvent)
+                    .frame(width: 46)
+                    .disabled(!model.canUndoPartTimeEvent)
+                    .opacity(model.canUndoPartTimeEvent ? 1 : 0.45)
+
+                compactFooterButton(symbolName: "trash", label: strings.clearAll, role: .destructive) {
+                    isShowingClearPartTimeConfirmation = true
                 }
+                .frame(width: 46)
+                .disabled(!model.canClearPartTimeRecords)
+                .opacity(model.canClearPartTimeRecords ? 1 : 0.45)
+            }
 
-                HStack(spacing: 7) {
-                    compactMetric(symbol: "sum", value: model.formattedPartTimeWeekDuration, tint: .secondary)
-                    compactMetric(symbol: "banknote", value: model.formattedPartTimeWeekEarnings, tint: .green)
-                }
-
-                HStack(spacing: 7) {
-                    Button(action: { model.togglePartTimeTracking() }) {
-                        Label(model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime, systemImage: model.isPartTimeTracking ? "stop.circle.fill" : "play.circle.fill")
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 28)
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    compactFooterButton(symbolName: "arrow.uturn.backward", label: strings.undo, action: model.undoLastPartTimeEvent)
-                        .disabled(!model.canUndoPartTimeEvent)
-                        .opacity(model.canUndoPartTimeEvent ? 1 : 0.45)
-
-                    compactFooterButton(symbolName: "trash", label: strings.clearAll, role: .destructive) {
-                        isShowingClearPartTimeConfirmation = true
-                    }
-                    .disabled(!model.canClearPartTimeRecords)
-                    .opacity(model.canClearPartTimeRecords ? 1 : 0.45)
-                }
-
-                partTimeWeekList
-
-                if let error = model.partTimeErrorText {
-                    statusLine(error, symbol: "exclamationmark.triangle", color: .orange)
-                } else {
-                    statusLine("\(strings.thisMonth): \(model.formattedPartTimeMonthDuration) · \(model.formattedPartTimeMonthEarnings)", symbol: "calendar.badge.clock", color: .secondary)
-                }
+            if let error = model.partTimeErrorText {
+                statusLine(error, symbol: "exclamationmark.triangle", color: .orange)
+                    .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 92)
-        .padding(8)
+        .padding(7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
     }
 
-    private var partTimeWeekList: some View {
-        let visibleBuckets = model.partTimeSummary.weekBuckets.filter { !$0.sessions.isEmpty }
-        return VStack(alignment: .leading, spacing: 5) {
-            if visibleBuckets.isEmpty {
-                Text(strings.noPartTimeRecords)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-            } else {
-                ForEach(visibleBuckets.prefix(3)) { bucket in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(partTimeDayText(bucket.date))
-                                .font(.system(size: 11, weight: .semibold))
-                            Spacer()
-                            Text(durationText(bucket.totalDuration))
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                        }
-
-                        ForEach(bucket.sessions.prefix(2)) { session in
-                            HStack(spacing: 5) {
-                                Text("\(partTimeTimeText(session.startAt))-\(partTimeTimeText(session.endAt))")
-                                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                                    .monospacedDigit()
-                                Text(durationText(session.duration, compact: true))
-                                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                                if let badgeTitle = strings.partTimeSessionBadge(session.endReason) {
-                                    Text(badgeTitle)
-                                        .font(.system(size: 9, weight: .semibold))
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 2)
-                                        .background(Color.orange.opacity(0.12), in: Capsule(style: .continuous))
-                                }
-                                Spacer(minLength: 0)
-                            }
-                        }
-                    }
-                    .padding(7)
-                    .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                }
-            }
+    private var partTimePrimaryButton: some View {
+        Button(action: { model.togglePartTimeTracking() }) {
+            Label(
+                model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime,
+                systemImage: model.isPartTimeTracking ? "stop.circle.fill" : "play.circle.fill"
+            )
+            .font(.system(size: 12, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+            .foregroundStyle(.white)
+            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .subtleHover(cornerRadius: 10, isActive: true)
         }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+        .buttonStyle(.plain)
+        .help(model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime)
+        .accessibilityLabel(model.isPartTimeTracking ? strings.stopPartTime : strings.startPartTime)
     }
 
     private var goalPanel: some View {
@@ -232,13 +192,13 @@ struct DashboardView: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.green)
         }
-        .frame(height: 92)
         .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
     }
 
     private var reminderPanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "bell.badge")
                     .font(.system(size: 22, weight: .semibold))
@@ -247,22 +207,22 @@ struct DashboardView: View {
                     .font(.system(size: 22, weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
-                Spacer(minLength: 0)
             }
 
             Text(model.reminderDetailText)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.82)
         }
-        .frame(height: 92, alignment: .leading)
         .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
     }
 
     private var schedulePanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 11) {
             HStack(spacing: 7) {
                 Image(systemName: "calendar")
                     .font(.system(size: 18, weight: .semibold))
@@ -279,13 +239,13 @@ struct DashboardView: View {
                 SegmentChip(title: strings.year, isSelected: false) {}
             }
         }
-        .frame(height: 92, alignment: .topLeading)
         .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
     }
 
     private var systemPanel: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(spacing: 10) {
             HStack(spacing: 8) {
                 compactMetric(symbol: "target", value: "\(model.document.history.goalTriggerRecords.count)", tint: .green)
                 compactMetric(symbol: "bell.badge", value: "\(model.document.history.reminderCreationRecords.count)", tint: .orange)
@@ -299,8 +259,8 @@ struct DashboardView: View {
                 statusLine(strings.ready, symbol: "checkmark.circle", color: .secondary)
             }
         }
-        .frame(height: 92, alignment: .topLeading)
         .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
     }
 
@@ -349,41 +309,10 @@ struct DashboardView: View {
         Label(text, systemImage: symbol)
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(color)
+            .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.78)
     }
-
-    private func durationText(_ duration: TimeInterval, compact: Bool = false) -> String {
-        let totalMinutes = max(0, Int(duration.rounded(.down)) / 60)
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        if compact {
-            return hours > 0 ? String(format: "%d:%02d", hours, minutes) : "\(minutes)分"
-        }
-        return "\(hours)小时\(minutes)分钟"
-    }
-
-    private func partTimeDayText(_ date: Date) -> String {
-        Self.partTimeDayFormatter.string(from: date)
-    }
-
-    private func partTimeTimeText(_ date: Date) -> String {
-        Self.partTimeTimeFormatter.string(from: date)
-    }
-
-    private static let partTimeDayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_CN")
-        formatter.dateFormat = "E M/d"
-        return formatter
-    }()
-
-    private static let partTimeTimeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_CN")
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
 }
 
 private struct DashboardTabButton: View {
