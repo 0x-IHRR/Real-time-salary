@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var popover: NSPopover?
     private var timer: Timer?
     private var effectWindow: NSWindow?
+    private var localPopoverMonitor: Any?
+    private var globalPopoverMonitor: Any?
     private var model: AppModel?
     private let popoverRouter = PopoverRouter()
     private var lifecycleTokens: [NSObjectProtocol] = []
@@ -96,33 +98,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popoverRouter.route = .dashboard
 
         showPopover(
-            contentViewController: NSHostingController(
-                rootView: PopoverContainerView(
-                    model: model,
-                    router: popoverRouter,
-                    onOpenSettings: { [weak self] in
-                        self?.showSettingsInPlace()
-                    },
-                    onPreviewEffect: { [weak self] style, title in
-                        self?.previewEffect(style: style, title: title)
-                    },
-                    onQuit: { [weak self] in
-                        self?.quit()
-                    }
-                )
-            ),
+            contentViewController: makePopoverContentController(model: model),
             size: Self.dashboardPopoverSize
         )
     }
 
     private func showSettingsInPlace() {
-        guard let popover else { return }
-        withAnimation(.easeInOut(duration: 0.16)) {
-            popoverRouter.route = .settings
+        guard let model else { return }
+        popover?.performClose(nil)
+        popoverRouter.route = .settings
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.showPopover(
+                contentViewController: self.makePopoverContentController(model: model),
+                size: Self.settingsPopoverSize
+            )
         }
-        popover.animates = true
-        popover.contentSize = Self.settingsPopoverSize
-        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func makePopoverContentController(model: AppModel) -> NSViewController {
+        NSHostingController(
+            rootView: PopoverContainerView(
+                model: model,
+                router: popoverRouter,
+                onOpenSettings: { [weak self] in
+                    self?.showSettingsInPlace()
+                },
+                onPreviewEffect: { [weak self] style, title in
+                    self?.previewEffect(style: style, title: title)
+                },
+                onQuit: { [weak self] in
+                    self?.quit()
+                }
+            )
+        )
     }
 
     private func showPopover(contentViewController: NSViewController, size: NSSize) {
@@ -136,9 +146,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         popover.behavior = .transient
         popover.animates = false
+        popover.delegate = self
         popover.contentSize = size
         popover.contentViewController = contentViewController
 
+        NSApp.activate(ignoringOtherApps: true)
         let anchorRect = NSRect(
             x: button.bounds.midX,
             y: button.bounds.minY,
@@ -147,6 +159,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         popover.show(relativeTo: anchorRect, of: button, preferredEdge: .minY)
         self.popover = popover
+        installPopoverDismissMonitors()
+    }
+
+    private func installPopoverDismissMonitors() {
+        removePopoverDismissMonitors()
+
+        localPopoverMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self else { return event }
+            if self.shouldClosePopover(for: event) {
+                self.popover?.performClose(nil)
+            }
+            return event
+        }
+
+        globalPopoverMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor in
+                self?.popover?.performClose(nil)
+            }
+        }
+    }
+
+    private func removePopoverDismissMonitors() {
+        if let localPopoverMonitor {
+            NSEvent.removeMonitor(localPopoverMonitor)
+            self.localPopoverMonitor = nil
+        }
+        if let globalPopoverMonitor {
+            NSEvent.removeMonitor(globalPopoverMonitor)
+            self.globalPopoverMonitor = nil
+        }
+    }
+
+    private func shouldClosePopover(for event: NSEvent) -> Bool {
+        guard popover?.isShown == true else { return false }
+
+        if let button = statusItem?.button,
+           event.window === button.window {
+            return false
+        }
+
+        if let popoverWindow = popover?.contentViewController?.view.window,
+           event.window === popoverWindow {
+            return false
+        }
+
+        return true
     }
 
     @objc private func evaluateGoals() {
@@ -290,6 +348,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func effectText(style: EffectStyle, title: String) -> String {
         let language = model?.document.settings.displaySettings.language ?? .english
         return AppStrings(language: language).effectText(style: style, title: title)
+    }
+}
+
+extension AppDelegate: NSPopoverDelegate {
+    func popoverDidClose(_ notification: Notification) {
+        removePopoverDismissMonitors()
     }
 }
 
