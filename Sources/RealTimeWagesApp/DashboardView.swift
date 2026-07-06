@@ -10,6 +10,7 @@ struct DashboardView: View {
 
     @State private var selectedTab: DashboardTab = .earnings
     @State private var isShowingClearPartTimeConfirmation = false
+    @State private var moneyQuoteIndex = Int.random(in: 0..<8)
 
     private var strings: AppStrings {
         model.strings
@@ -96,17 +97,25 @@ struct DashboardView: View {
     }
 
     private var earningsPanel: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 7) {
             HStack(spacing: 7) {
                 compactMetric(symbol: "clock", value: model.formattedHourlyRate, tint: .secondary)
                 compactMetric(symbol: "timer", value: model.formattedSecondRate, tint: .secondary)
             }
 
             statusLine(model.displayModeHelp, symbol: model.displayModeSymbolName, color: .secondary)
+
+            if model.isNaturalTimeMode {
+                quoteLine(strings.moneyQuote(moneyQuoteIndex))
+                    .transition(.opacity)
+            }
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .compactPanel()
+        .onAppear {
+            moneyQuoteIndex = Int.random(in: 0..<8)
+        }
     }
 
     private var partTimePanel: some View {
@@ -312,6 +321,17 @@ struct DashboardView: View {
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.78)
+    }
+
+    private func quoteLine(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary.opacity(0.86))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.76)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 8)
     }
 }
 

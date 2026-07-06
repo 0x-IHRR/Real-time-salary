@@ -144,6 +144,21 @@ struct AppStrings {
         text("\(amount)/s", "\(amount)/秒")
     }
 
+    func moneyQuote(_ index: Int) -> String {
+        let quotes: [(String, String)] = [
+            ("Your money is doing cardio.", "钱正在做有氧运动。"),
+            ("Capitalism has entered drip mode.", "资本主义进入滴灌模式。"),
+            ("Tiny coins, emotionally significant.", "小钱钱，情绪价值很大。"),
+            ("Another second, another microscopic win.", "又过一秒，又赢一点点。"),
+            ("The wallet is quietly charging.", "钱包正在安静充电。"),
+            ("Passive income? No, very active staring.", "被动收入？不，是主动凝视。"),
+            ("Today is sponsored by tiny gains.", "今天由微小进账赞助。"),
+            ("The spreadsheet gods are pleased.", "表格之神表示满意。")
+        ]
+        let safeIndex = abs(index) % quotes.count
+        return text(quotes[safeIndex].0, quotes[safeIndex].1)
+    }
+
     func refreshInterval(_ value: Int) -> String {
         text("Refresh \(value)s", "刷新 \(value) 秒")
     }
