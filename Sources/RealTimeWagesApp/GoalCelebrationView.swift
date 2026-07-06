@@ -4,7 +4,6 @@ import SwiftUI
 
 struct GoalCelebrationView: View {
     let style: EffectStyle
-    let title: String
     let message: String
     let isPreview: Bool
 
@@ -34,34 +33,24 @@ struct GoalCelebrationView: View {
                     shockwaveRing(size: min(proxy.size.width, proxy.size.height))
                 }
 
-                VStack(spacing: 18) {
-                    Text(message)
-                        .font(.system(size: intensity.titleSize, weight: .black, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [Color.white, Color(red: 1, green: 0.86, blue: 0.30), Color.white],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+                Text(message)
+                    .font(.system(size: intensity.titleSize, weight: .black, design: .rounded))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color.white, Color(red: 1, green: 0.86, blue: 0.30), Color.white],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
-                        .shadow(color: Color.black.opacity(0.34), radius: 18, y: 8)
-                        .shadow(color: Color(red: 1, green: 0.68, blue: 0.08).opacity(0.75), radius: 28)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.52)
-                        .padding(.horizontal, 72)
-
-                    Text(title)
-                        .font(.system(size: intensity.captionSize, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.88))
-                        .shadow(color: Color.black.opacity(0.28), radius: 8, y: 3)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.62)
-                        .padding(.horizontal, 80)
-                }
-                .scaleEffect(showHero ? 1 : 0.58)
-                .opacity(showHero ? 1 : 0)
-                .offset(y: showHero ? 0 : 18)
+                    )
+                    .shadow(color: Color.black.opacity(0.34), radius: 18, y: 8)
+                    .shadow(color: Color(red: 1, green: 0.68, blue: 0.08).opacity(0.75), radius: 28)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.52)
+                    .padding(.horizontal, 72)
+                    .scaleEffect(showHero ? 1 : 0.58)
+                    .opacity(showHero ? 1 : 0)
+                    .offset(y: showHero ? 0 : 18)
 
                 if flash {
                     Color.white
@@ -214,7 +203,6 @@ private struct GoalCelebrationIntensity {
     var backdropOpacity: Double
     var glowOpacity: Double
     var titleSize: CGFloat
-    var captionSize: CGFloat
     var moneySize: CGFloat
     var burstSize: CGFloat
     var rainParticleCount: Int
@@ -228,7 +216,6 @@ private struct GoalCelebrationIntensity {
         backdropOpacity: Double,
         glowOpacity: Double,
         titleSize: CGFloat,
-        captionSize: CGFloat,
         moneySize: CGFloat,
         burstSize: CGFloat,
         rainParticleCount: Int,
@@ -241,7 +228,6 @@ private struct GoalCelebrationIntensity {
         self.backdropOpacity = backdropOpacity
         self.glowOpacity = glowOpacity
         self.titleSize = titleSize
-        self.captionSize = captionSize
         self.moneySize = moneySize
         self.burstSize = burstSize
         self.rainParticleCount = rainParticleCount
@@ -259,7 +245,6 @@ private struct GoalCelebrationIntensity {
                 backdropOpacity: isPreview ? 0.18 : 0,
                 glowOpacity: isPreview ? 0.42 : 0,
                 titleSize: 34,
-                captionSize: 18,
                 moneySize: 20,
                 burstSize: 18,
                 rainParticleCount: isPreview ? 1 : 0,
@@ -274,7 +259,6 @@ private struct GoalCelebrationIntensity {
                 backdropOpacity: 0.24,
                 glowOpacity: 0.52,
                 titleSize: 38,
-                captionSize: 18,
                 moneySize: 24,
                 burstSize: 22,
                 rainParticleCount: 2,
@@ -289,7 +273,6 @@ private struct GoalCelebrationIntensity {
                 backdropOpacity: 0.42,
                 glowOpacity: 0.78,
                 titleSize: 54,
-                captionSize: 23,
                 moneySize: 34,
                 burstSize: 28,
                 rainParticleCount: 3,
@@ -304,7 +287,6 @@ private struct GoalCelebrationIntensity {
                 backdropOpacity: 0.52,
                 glowOpacity: 0.90,
                 titleSize: 58,
-                captionSize: 24,
                 moneySize: 36,
                 burstSize: 30,
                 rainParticleCount: 4,

@@ -326,7 +326,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.contentView = NSHostingView(
             rootView: GoalCelebrationView(
                 style: style,
-                title: title,
                 message: effectText(style: style, title: title),
                 isPreview: isPreview
             )
