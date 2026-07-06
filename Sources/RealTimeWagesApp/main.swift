@@ -140,7 +140,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateTitle() {
-        statusItem?.button?.title = model?.statusTitle ?? AppStrings(language: .english).appName
+        let title = model?.statusTitle ?? AppStrings(language: .english).appName
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium),
+            .foregroundColor: NSColor.labelColor
+        ]
+        statusItem?.button?.attributedTitle = NSAttributedString(string: title, attributes: attributes)
     }
 
     private func showEffect(style: EffectStyle, title: String) {
