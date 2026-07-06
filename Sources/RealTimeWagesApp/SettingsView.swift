@@ -12,31 +12,32 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-
-            Divider()
+        VStack(spacing: 0) {
+            topNavigation
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionHeader
                     selectedContent
                 }
-                .padding(14)
+                .padding(.horizontal, 14)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(Color(nsColor: .windowBackgroundColor))
+            .scrollIndicators(.hidden)
         }
-        .frame(width: 580, height: 340)
+        .frame(width: 600, height: 360)
+        .background(.ultraThinMaterial)
         .onChange(of: model.document.settings.displaySettings.language) { _ in
             onLanguageChange()
         }
     }
 
-    private var sidebar: some View {
-        VStack(spacing: 8) {
+    private var topNavigation: some View {
+        HStack(spacing: 8) {
             ForEach(SettingsSection.allCases) { section in
-                IconRailButton(
+                SettingsFunctionButton(
                     symbolName: section.symbolName,
                     label: strings.sectionTitle(section),
                     isSelected: selectedSection == section
@@ -44,11 +45,15 @@ struct SettingsView: View {
                     selectedSection = section
                 }
             }
-            Spacer()
         }
         .padding(8)
-        .frame(width: 60)
-        .background(.regularMaterial)
+        .frame(maxWidth: .infinity)
+        .background(.thinMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.primary.opacity(0.08))
+                .frame(height: 1)
+        }
     }
 
     private var sectionHeader: some View {
@@ -149,8 +154,7 @@ struct SettingsView: View {
                     Toggle(isOn: $model.document.settings.displaySettings.compactMode) {
                         Label(strings.compact, systemImage: "rectangle.compress.vertical")
                     }
-                    TextField(strings.label, text: $model.document.settings.displaySettings.labelText)
-                        .textFieldStyle(.roundedBorder)
+                    centeredTextField(strings.label, text: $model.document.settings.displaySettings.labelText)
                 }
 
                 settingsPanel(alignment: .center) {
@@ -225,8 +229,7 @@ struct SettingsView: View {
                     Toggle(isOn: bindingForFirstGoal!.enabled) {
                         Label(strings.enabled, systemImage: "power")
                     }
-                    TextField(strings.name, text: bindingForFirstGoal!.name)
-                        .textFieldStyle(.roundedBorder)
+                    centeredTextField(strings.name, text: bindingForFirstGoal!.name)
                     Picker("", selection: bindingForFirstGoal!.kind) {
                         Label(strings.goalKind(.saving), systemImage: "tray.and.arrow.down").tag(GoalKind.saving)
                         Label(strings.goalKind(.reward), systemImage: "gift").tag(GoalKind.reward)
@@ -241,8 +244,7 @@ struct SettingsView: View {
                 }
 
                 settingsPanel(alignment: .center) {
-                    TextField(strings.destination, text: bindingForFirstGoal!.destination)
-                        .textFieldStyle(.roundedBorder)
+                    centeredTextField(strings.destination, text: bindingForFirstGoal!.destination)
                     Picker("", selection: bindingForFirstGoal!.period) {
                         Text(strings.goalPeriod(.daily)).tag(GoalPeriod.daily)
                         Text(strings.goalPeriod(.weekly)).tag(GoalPeriod.weekly)
@@ -301,10 +303,8 @@ struct SettingsView: View {
                 }
 
                 settingsPanel(alignment: .center) {
-                    TextField(strings.titleTemplate, text: bindingForFirstGoal!.reminderAction.titleTemplate)
-                        .textFieldStyle(.roundedBorder)
-                    TextField(strings.noteTemplate, text: bindingForFirstGoal!.reminderAction.noteTemplate)
-                        .textFieldStyle(.roundedBorder)
+                    centeredTextField(strings.titleTemplate, text: bindingForFirstGoal!.reminderAction.titleTemplate)
+                    centeredTextField(strings.noteTemplate, text: bindingForFirstGoal!.reminderAction.noteTemplate)
                 }
             }
         }
@@ -357,7 +357,7 @@ struct SettingsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: frameAlignment(for: alignment))
-        .panelBackground(cornerRadius: 12)
+        .settingsGlassPanel(cornerRadius: 12)
     }
 
     private func metricInputCard(symbol: String, title: String, value: Binding<Decimal>) -> some View {
@@ -421,6 +421,12 @@ struct SettingsView: View {
             .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
+    private func centeredTextField(_ title: String, text: Binding<String>) -> some View {
+        TextField(title, text: text)
+            .multilineTextAlignment(.center)
+            .textFieldStyle(.roundedBorder)
+    }
+
     private var bindingForFirstGoal: Binding<Goal>? {
         guard !model.document.settings.goals.isEmpty else { return nil }
         return Binding(
@@ -480,5 +486,60 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .reminder: "bell.badge"
         case .system: "gearshape"
         }
+    }
+}
+
+private struct SettingsFunctionButton: View {
+    var symbolName: String
+    var label: String
+    var isSelected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbolName)
+                    .font(.system(size: 18, weight: .semibold))
+                Text(label)
+                    .font(.system(size: 10, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
+            .foregroundStyle(isSelected ? Color.accentColor : Color.primary.opacity(0.72))
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.white.opacity(0.10))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.white.opacity(isSelected ? 0.34 : 0.16), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct SettingsGlassPanel: ViewModifier {
+    var cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.08), radius: 16, x: 0, y: 8)
+    }
+}
+
+private extension View {
+    func settingsGlassPanel(cornerRadius: CGFloat = 12) -> some View {
+        modifier(SettingsGlassPanel(cornerRadius: cornerRadius))
     }
 }

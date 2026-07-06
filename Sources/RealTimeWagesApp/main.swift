@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel?
 
     private static let dashboardPopoverSize = NSSize(width: 276, height: 258)
-    private static let settingsPopoverSize = NSSize(width: 580, height: 340)
+    private static let settingsPopoverSize = NSSize(width: 600, height: 360)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
