@@ -68,9 +68,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOpenSettings: { [weak self] in
                 self?.showSettingsPopover()
             },
-            onEvaluateGoals: { [weak self] in
-                self?.evaluateGoals()
-            },
             onQuit: { [weak self] in
                 self?.quit()
             }

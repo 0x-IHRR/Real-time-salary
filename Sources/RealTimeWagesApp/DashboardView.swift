@@ -4,7 +4,6 @@ import RealTimeWagesCore
 struct DashboardView: View {
     @ObservedObject var model: AppModel
     var onOpenSettings: () -> Void
-    var onEvaluateGoals: () -> Void
     var onQuit: () -> Void
 
     @State private var selectedTab: DashboardTab = .earnings
@@ -41,8 +40,6 @@ struct DashboardView: View {
                 .accessibilityLabel("\(strings.todayEarned) \(model.formattedEarnedAmount)")
 
             Spacer(minLength: 0)
-
-            IconOnlyButton(symbolName: "arrow.clockwise", label: strings.evaluateGoals, action: onEvaluateGoals)
         }
         .frame(height: 28)
     }
