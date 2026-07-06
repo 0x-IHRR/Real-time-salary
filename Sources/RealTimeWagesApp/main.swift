@@ -308,33 +308,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard style != .minimal || isPreview else { return }
 
         let screenFrame = NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 800, height: 600)
+        effectWindow?.orderOut(nil)
+
         let window = NSWindow(
             contentRect: screenFrame,
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
         )
-        window.level = .floating
-        window.backgroundColor = NSColor.black.withAlphaComponent(style == .celebration ? 0.22 : 0.12)
+        window.level = .screenSaver
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        window.backgroundColor = .clear
         window.isOpaque = false
         window.ignoresMouseEvents = true
+        window.hasShadow = false
 
-        let label = NSTextField(labelWithString: effectText(style: style, title: title))
-        label.font = NSFont.systemFont(ofSize: style == .celebration ? 42 : 28, weight: .semibold)
-        label.textColor = .white
-        label.alignment = .center
-        label.frame = NSRect(x: 0, y: 0, width: screenFrame.width, height: 120)
-        label.centerInSuperviewLike(frame: screenFrame)
-
-        let content = NSView(frame: screenFrame)
-        content.addSubview(label)
-        window.contentView = content
+        window.contentView = NSHostingView(
+            rootView: GoalCelebrationView(
+                style: style,
+                title: title,
+                message: effectText(style: style, title: title),
+                isPreview: isPreview
+            )
+        )
         window.orderFrontRegardless()
         effectWindow = window
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
-            self?.effectWindow?.orderOut(nil)
-            self?.effectWindow = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + effectDuration(style: style, isPreview: isPreview)) { [weak self, weak window] in
+            guard let self, self.effectWindow === window else { return }
+            window?.orderOut(nil)
+            self.effectWindow = nil
         }
     }
 
@@ -342,20 +345,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let language = model?.document.settings.displaySettings.language ?? .english
         return AppStrings(language: language).effectText(style: style, title: title)
     }
+
+    private func effectDuration(style: EffectStyle, isPreview: Bool) -> TimeInterval {
+        switch style {
+        case .minimal:
+            return isPreview ? 2.3 : 0
+        case .restrained:
+            return 3.0
+        case .celebration:
+            return 4.4
+        case .ritual:
+            return 4.9
+        }
+    }
 }
 
 extension AppDelegate: NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         removePopoverDismissMonitors()
-    }
-}
-
-private extension NSView {
-    func centerInSuperviewLike(frame: NSRect) {
-        self.frame.origin = CGPoint(
-            x: (frame.width - self.frame.width) / 2,
-            y: (frame.height - self.frame.height) / 2
-        )
     }
 }
 

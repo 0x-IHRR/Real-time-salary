@@ -11,11 +11,17 @@ let package = Package(
         .executable(name: "RealTimeWages", targets: ["RealTimeWagesApp"]),
         .library(name: "RealTimeWagesCore", targets: ["RealTimeWagesCore"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/simibac/ConfettiSwiftUI.git", branch: "master")
+    ],
     targets: [
         .target(name: "RealTimeWagesCore"),
         .executableTarget(
             name: "RealTimeWagesApp",
-            dependencies: ["RealTimeWagesCore"]
+            dependencies: [
+                "RealTimeWagesCore",
+                .product(name: "ConfettiSwiftUI", package: "ConfettiSwiftUI")
+            ]
         ),
         .testTarget(
             name: "RealTimeWagesCoreTests",

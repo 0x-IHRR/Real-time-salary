@@ -1,0 +1,15 @@
+{
+  "originHash" : "fbe542a3e1f2fe587af296846041156a8a394b22a37914af8a75a42de10d98f5",
+  "pins" : [
+    {
+      "identity" : "confettiswiftui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/simibac/ConfettiSwiftUI.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "9ae5bc2ce2149980884d4612321c3a266d6bf82c"
+      }
+    }
+  ],
+  "version" : 3
+}
