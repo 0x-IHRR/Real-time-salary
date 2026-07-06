@@ -151,13 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController = contentViewController
 
         NSApp.activate(ignoringOtherApps: true)
-        let anchorRect = NSRect(
-            x: button.bounds.midX,
-            y: button.bounds.minY,
-            width: 1,
-            height: 1
-        )
-        popover.show(relativeTo: anchorRect, of: button, preferredEdge: .minY)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         self.popover = popover
         installPopoverDismissMonitors()
     }
