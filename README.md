@@ -1,32 +1,239 @@
 # Real-Time Wages
 
-A native macOS menu bar app skeleton for a lightweight real-time wage calculator.
+一款原生 macOS 菜单栏工具，把月薪或年薪换算成正在实时增长的“进账”数字。
 
-## Build
+它不是记账软件，也不是工资、税务或理财系统。它更像一个轻量的小仪表：让你在菜单栏里看到今天已经赚了多少钱，并在达到某个目标时提醒你做一个具体动作，比如存钱、奖励自己，或者记录一个成就。
+
+## 功能亮点
+
+- 菜单栏实时显示今日已赚金额。
+- 弹窗查看今日、昨日、累计、时薪、秒薪等摘要。
+- 支持月薪和年薪输入。
+- 支持自然日、固定平均、工作日三种计薪口径。
+- 支持自然时间和工时模式。
+- 支持工作日、上班时间、下班时间和午休设置。
+- 支持薪资币种与展示币种分离。
+- 汇率只请求币种信息，不发送你的薪资金额。
+- 支持一次性或重复目标。
+- 目标达成后可创建 macOS Reminders 提醒。
+- 支持目标达成特效和安静模式。
+- 支持兼职工时计时与估算收入。
+- 所有核心配置和历史记录默认保存在本机。
+
+## 适合谁
+
+适合想把“一个抽象月薪”变成更直观反馈的人：
+
+- 想知道今天已经赚了多少钱。
+- 想用收入进度触发存钱、奖励、行动提醒。
+- 想把工作时间和钱的关系看得更具体。
+- 喜欢菜单栏小工具，而不是完整财务系统。
+
+不适合用来做税务、工资合规、真实记账、投资建议或银行转账。
+
+## 使用方式
+
+### 菜单栏
+
+应用启动后会出现在 macOS 菜单栏。
+
+- 菜单栏金额默认显示今日实时进账。
+- 左键点击菜单栏图标：开始或停止兼职计时。
+- 右键点击菜单栏图标：打开状态弹窗。
+
+### 状态弹窗
+
+弹窗分为几个小面板：
+
+- 收入：查看昨日、累计、时薪、秒薪，以及底部名言水印。
+- 兼职：开始或停止计时，查看今日、本周、本月兼职时长与收入估算。
+- 目标：查看第一个目标的达成进度。
+- 提醒：查看目标提醒状态。
+- 周期：在日、周、月、年之间切换弹窗主数字口径。
+- 系统：查看目标触发和提醒创建记录。
+
+### 设置
+
+设置里可以调整：
+
+- 收入金额、收入周期和计薪模式。
+- 展示语言、菜单栏格式、小数位和刷新频率。
+- 薪资币种、展示币种和汇率刷新。
+- 工作日、工作时间和午休。
+- 目标金额、目标类型、重复规则、提醒内容和特效。
+- 兼职时薪和计时颜色。
+- 登录启动和安静模式。
+
+## 计算逻辑
+
+核心原则：应用把你输入的收入金额摊到时间上，再根据当前时间计算已经赚到的部分。
+
+### 自然日模式
+
+月薪按当前月份天数摊分。
+
+例如 7 月有 31 天，月薪为 `¥17,000`：
+
+```text
+每日收入 = 17000 / 31 = ¥548.39
+每小时收入 = 548.39 / 24 = ¥22.85
+每秒收入 = 548.39 / 86400 = ¥0.0063
+```
+
+这是默认口径，适合“工资持续流入”的心理模型。
+
+### 固定平均模式
+
+月薪固定按 30 天摊分，年薪固定按 365 天摊分。它更稳定，但不反映每个月真实天数差异。
+
+### 工作日模式
+
+收入只摊到配置中的工作日，并且可以配合工时模式只在工作时间内增长。它适合想看“上班时间价值”的用户。
+
+### 昨日和累计
+
+弹窗里的“昨日”和“累计”按当前薪资配置重新估算。
+
+这意味着如果你修改了月薪，昨日和累计会跟着新配置变化。它更像“按当前薪资口径回看”，而不是不可变账本。
+
+## 隐私和数据
+
+Real-Time Wages 默认本地运行，本地保存配置和历史。
+
+本地数据位置：
+
+```text
+~/Library/Application Support/RealTimeWages/app-state.json
+~/Library/Application Support/RealTimeWages/part-time-events.jsonl
+```
+
+当前实现中：
+
+- 薪资金额保存在本机。
+- 目标、提醒模板、工作时间设置保存在本机。
+- 汇率请求只包含币种，不包含薪资金额或目标金额。
+- Reminders 权限只在需要创建提醒时使用。
+- 应用不会进行真实转账、付款或银行连接。
+
+## 从源码运行
+
+### 环境要求
+
+- macOS 13 或更高版本。
+- Xcode Command Line Tools。
+- Swift Package Manager。
+
+检查 Swift：
+
+```bash
+swift --version
+```
+
+### 构建
 
 ```bash
 swift build
 ```
 
-## Test
+### 测试
 
 ```bash
 swift test
 ```
 
-## Run During Development
+### 开发运行
 
 ```bash
 swift run RealTimeWages
 ```
 
-When run directly through SwiftPM, the app uses an accessory activation policy. For the packaged no-Dock behavior, build the `.app` bundle.
+直接通过 SwiftPM 运行时，应用仍会使用 accessory activation policy，但更接近正式体验的方式是构建 `.app` bundle。
 
-## Build App Bundle
+### 构建 macOS App Bundle
 
 ```bash
 ./scripts/build-app.sh
 open .build/app/RealTimeWages.app
 ```
 
-The bundle Info.plist sets `LSUIElement` so the app behaves as a menu bar utility.
+打包脚本会生成：
+
+```text
+.build/app/RealTimeWages.app
+```
+
+bundle 的 `Info.plist` 设置了 `LSUIElement`，所以应用会像菜单栏工具一样运行，不显示 Dock 图标。
+
+## 项目结构
+
+```text
+Sources/
+  RealTimeWagesApp/       macOS 应用壳、菜单栏、弹窗、设置、系统服务
+  RealTimeWagesCore/      收入计算、目标规则、币种、历史、存储等核心逻辑
+
+Tests/
+  RealTimeWagesCoreTests/ 核心模块测试
+
+scripts/
+  build-app.sh            构建 .app bundle
+  generate-app-icon.sh    生成应用图标资源
+
+docs/
+  PRD.md                  产品需求说明
+  TECHNICAL_DESIGN.md     技术设计说明
+  QA_CHECKLIST.md         手动 QA 清单
+```
+
+## 核心模块
+
+- `EarningsCalculator`：计算今日已赚、时薪、秒薪。
+- `WorkSchedule`：处理工作日、工时、午休和工作时间比例。
+- `CurrencyConverter`：处理薪资币种到展示币种的转换。
+- `GoalEngine`：判断目标是否达成，并处理重复目标和补算。
+- `ReminderRequestBuilder`：生成 macOS Reminders 请求。
+- `LocalStore`：本地 JSON 配置存储。
+- `PartTimeWorkController`：兼职计时事件记录。
+
+## 当前边界
+
+已经支持：
+
+- 菜单栏实时金额。
+- 设置窗口。
+- 本地持久化。
+- 汇率缓存与刷新。
+- 目标触发。
+- Reminder 创建。
+- 兼职计时。
+- 每日快照和轻量历史。
+
+暂不支持：
+
+- 税后工资自动计算。
+- 社保、公积金、奖金、股票、期权。
+- 真实银行连接或转账。
+- 多设备同步。
+- 复杂排班、节假日、请假、加班。
+- 完整财务报表。
+- iOS、Web 或 Windows 版本。
+
+## 开发建议
+
+改动计算逻辑时优先补测试：
+
+```bash
+swift test
+```
+
+改动菜单栏或弹窗 UI 后建议重新打包并手动查看：
+
+```bash
+./scripts/build-app.sh
+open -n .build/app/RealTimeWages.app
+```
+
+如果旧版本正在运行，可以先退出菜单栏应用，或者在终端里结束进程后再打开新包。
+
+## 许可
+
+当前仓库尚未声明开源许可证。默认情况下，未声明许可证的代码不自动授予复制、修改或分发权利。
