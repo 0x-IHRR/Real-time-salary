@@ -337,7 +337,7 @@ struct DashboardView: View {
     private func quoteWatermark(_ quote: (quote: String, author: String)) -> some View {
         VStack(spacing: 0) {
             Text(quote.quote)
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
                 .minimumScaleFactor(0.52)
@@ -349,17 +349,7 @@ struct DashboardView: View {
                 .minimumScaleFactor(0.65)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-            .foregroundStyle(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.02, green: 0.48, blue: 1.00).opacity(0.72),
-                        Color(red: 0.10, green: 0.70, blue: 0.42).opacity(0.70),
-                        Color(red: 0.96, green: 0.58, blue: 0.08).opacity(0.70)
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
+        .foregroundStyle(Color.black)
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }

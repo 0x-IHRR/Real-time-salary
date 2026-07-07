@@ -140,7 +140,7 @@ final class AppModel: ObservableObject {
     var formattedYesterdayEarnings: String {
         let currency = document.settings.currencySettings.displayCurrency
         let date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) ?? Date()
-        guard let amount = dailySnapshotAmount(on: date, currencyCode: currency) else {
+        guard let amount = currentFullDayAmount(on: date, currencyCode: currency) else {
             return strings.yesterdayAmount("--")
         }
         let formatted = formatter.format(amount: amount, currencyCode: currency, fractionDigits: 2)
@@ -559,16 +559,23 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func dailySnapshotAmount(on date: Date, currencyCode: String) -> Decimal? {
-        guard let snapshot = document.history.dailySnapshot(on: date, calendar: calendar) else {
-            return nil
-        }
-        return convertAmount(snapshot.earnedAmount, from: snapshot.currency, to: currencyCode)
+    private func currentFullDayAmount(on date: Date, currencyCode: String) -> Decimal? {
+        convertAmount(
+            fullDayEarningAmount(on: date),
+            from: document.settings.currencySettings.salaryCurrency,
+            to: currencyCode
+        )
     }
 
     private func totalEarnedAmount(at date: Date, currencyCode: String) -> Decimal {
         let snapshotsTotal = document.history.dailySnapshots.reduce(Decimal(0)) { partial, snapshot in
-            partial + (convertAmount(snapshot.earnedAmount, from: snapshot.currency, to: currencyCode) ?? 0)
+            guard
+                let snapshotDate = self.date(fromDateKey: snapshot.dateKey),
+                let amount = currentFullDayAmount(on: snapshotDate, currencyCode: currencyCode)
+            else {
+                return partial
+            }
+            return partial + amount
         }
         let today = convertedBreakdown(at: date, to: currencyCode)?.earnedToday ?? 0
         return snapshotsTotal + today
