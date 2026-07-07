@@ -6,7 +6,7 @@ struct DashboardView: View {
     var onOpenSettings: () -> Void
     var onQuit: () -> Void
 
-    private static let panelHeight: CGFloat = 118
+    private static let panelHeight: CGFloat = 116
 
     @State private var selectedTab: DashboardTab = .earnings
     @State private var isShowingClearPartTimeConfirmation = false
@@ -46,12 +46,24 @@ struct DashboardView: View {
                 .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
 
-            Text(model.formattedEarnedAmount)
-                .font(.system(size: 24, weight: .bold))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .accessibilityLabel("\(strings.todayEarned) \(model.formattedEarnedAmount)")
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
+                Text(model.formattedEarnedAmount)
+                    .font(.system(size: 24, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+
+                Spacer(minLength: 8)
+
+                Text(model.currentEarningsPeriodTitle)
+                    .font(.system(size: 24, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.62)
+                    .offset(y: -2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 10)
+            .accessibilityLabel("\(model.currentEarningsPeriodTitle) \(model.formattedEarnedAmount)")
 
             Spacer(minLength: 0)
         }
@@ -99,12 +111,15 @@ struct DashboardView: View {
     private var earningsPanel: some View {
         VStack(spacing: 7) {
             HStack(spacing: 7) {
+                compactMetric(symbol: "calendar.badge.clock", value: model.formattedYesterdayEarnings, tint: .secondary)
+                compactMetric(symbol: "sum", value: model.formattedTotalEarnings, tint: .green)
+            }
+
+            HStack(spacing: 7) {
                 compactMetric(symbol: "clock", value: model.formattedHourlyRate, tint: .secondary)
                 compactMetric(symbol: "timer", value: model.formattedSecondRate, tint: .secondary)
             }
 
-            quoteLine(strings.moneyQuote(moneyQuoteIndex))
-                .transition(.opacity)
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -274,10 +289,16 @@ struct DashboardView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
-            compactFooterButton(symbolName: "gearshape", label: strings.settings, action: onOpenSettings)
-            compactFooterButton(symbolName: "power", label: strings.quit, role: .destructive, action: onQuit)
+        ZStack {
+            quoteWatermark(strings.moneyQuote(moneyQuoteIndex))
+                .allowsHitTesting(false)
+
+            HStack(spacing: 8) {
+                compactFooterButton(symbolName: "gearshape", label: strings.settings, action: onOpenSettings)
+                compactFooterButton(symbolName: "power", label: strings.quit, role: .destructive, action: onQuit)
+            }
         }
+        .frame(height: 30)
     }
 
     private func compactMetric(symbol: String, value: String, tint: Color) -> some View {
@@ -301,17 +322,7 @@ struct DashboardView: View {
     }
 
     private func compactFooterButton(symbolName: String, label: String, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
-        Button(role: role, action: action) {
-            Image(systemName: symbolName)
-                .font(.system(size: 16, weight: .semibold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 30)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .subtleHover(cornerRadius: 10)
-        }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
+        WatermarkFooterButton(symbolName: symbolName, label: label, role: role, action: action)
     }
 
     private func statusLine(_ text: String, symbol: String, color: Color) -> some View {
@@ -323,34 +334,69 @@ struct DashboardView: View {
             .minimumScaleFactor(0.78)
     }
 
-    private func quoteLine(_ text: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color(red: 1.00, green: 0.82, blue: 0.18))
-                .accessibilityHidden(true)
-
-            Text(text)
-                .font(.system(size: 12, weight: .heavy, design: .rounded))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 1.00, green: 0.90, blue: 0.38),
-                            Color(red: 0.48, green: 0.92, blue: 1.00),
-                            Color(red: 0.76, green: 0.66, blue: 1.00)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
+    private func quoteWatermark(_ quote: (quote: String, author: String)) -> some View {
+        VStack(spacing: 0) {
+            Text(quote.quote)
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.72)
+                .lineLimit(1)
+                .minimumScaleFactor(0.52)
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            Text("--\(quote.author)")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 42)
+            .foregroundStyle(
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.02, green: 0.48, blue: 1.00).opacity(0.72),
+                        Color(red: 0.10, green: 0.70, blue: 0.42).opacity(0.70),
+                        Color(red: 0.96, green: 0.58, blue: 0.08).opacity(0.70)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 
+}
+
+private struct WatermarkFooterButton: View {
+    var symbolName: String
+    var label: String
+    var role: ButtonRole?
+    var action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(role: role, action: action) {
+            Image(systemName: symbolName)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.primary.opacity(isHovered ? 0.82 : 0))
+                .frame(maxWidth: .infinity)
+                .frame(height: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.thinMaterial.opacity(isHovered ? 1 : 0))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.white.opacity(isHovered ? 0.30 : 0), lineWidth: 1)
+                )
+                .scaleEffect(isHovered ? 1.015 : 1)
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+        .animation(.easeOut(duration: 0.14), value: isHovered)
+        .onHover { isHovered = $0 }
+    }
 }
 
 private struct DashboardTabButton: View {

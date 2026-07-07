@@ -104,6 +104,7 @@ struct AppStrings {
     var today: String { text("Today", "今日") }
     var thisWeek: String { text("This week", "本周") }
     var thisMonth: String { text("This month", "本月") }
+    var thisYear: String { text("This year", "今年") }
     var estimatedPartTimeEarnings: String { text("Estimated earnings", "预计兼职收入") }
     var startPartTime: String { text("Start", "开始计时") }
     var stopPartTime: String { text("Stop", "停止计时") }
@@ -144,19 +145,31 @@ struct AppStrings {
         text("\(amount)/s", "\(amount)/秒")
     }
 
-    func moneyQuote(_ index: Int) -> String {
-        let quotes: [(String, String)] = [
-            ("Your money is doing cardio.", "钱正在做有氧运动。"),
-            ("Capitalism has entered drip mode.", "资本主义进入滴灌模式。"),
-            ("Tiny coins, emotionally significant.", "小钱钱，情绪价值很大。"),
-            ("Another second, another microscopic win.", "又过一秒，又赢一点点。"),
-            ("The wallet is quietly charging.", "钱包正在安静充电。"),
-            ("Passive income? No, very active staring.", "被动收入？不，是主动凝视。"),
-            ("Today is sponsored by tiny gains.", "今天由微小进账赞助。"),
-            ("The spreadsheet gods are pleased.", "表格之神表示满意。")
+    func yesterdayAmount(_ amount: String) -> String {
+        text("Yesterday \(amount)", "昨日 \(amount)")
+    }
+
+    func totalAmount(_ amount: String) -> String {
+        text("Total \(amount)", "累计 \(amount)")
+    }
+
+    func moneyQuote(_ index: Int) -> (quote: String, author: String) {
+        let quotes: [(englishQuote: String, chineseQuote: String, englishAuthor: String, chineseAuthor: String)] = [
+            ("Price is what you pay. Value is what you get.", "价格是你付出的，价值是你得到的。", "Graham/Buffett", "格雷厄姆/巴菲特"),
+            ("Stay hungry. Stay foolish.", "保持饥饿，保持愚蠢。", "Steve Jobs", "乔布斯"),
+            ("Obsess over customers, not competitors.", "痴迷客户，而非竞争对手。", "Jeff Bezos", "贝索斯"),
+            ("Today is hard, tomorrow will be worse.", "今天很残酷，明天更残酷。", "Jack Ma", "马云"),
+            ("Risk comes from not knowing what you are doing.", "风险来自不知道自己在做什么。", "Buffett", "巴菲特"),
+            ("Innovation distinguishes leaders from followers.", "创新区分领导者和追随者。", "Steve Jobs", "乔布斯"),
+            ("Your brand is what people say when you are not there.", "品牌是你不在场时别人说的话。", "Jeff Bezos", "贝索斯"),
+            ("Customers first, employees second, shareholders third.", "客户第一，员工第二，股东第三。", "Jack Ma", "马云")
         ]
         let safeIndex = abs(index) % quotes.count
-        return text(quotes[safeIndex].0, quotes[safeIndex].1)
+        let quote = quotes[safeIndex]
+        return (
+            text(quote.englishQuote, quote.chineseQuote),
+            text(quote.englishAuthor, quote.chineseAuthor)
+        )
     }
 
     func refreshInterval(_ value: Int) -> String {
@@ -223,6 +236,15 @@ struct AppStrings {
         case .week: week
         case .month: month
         case .year: year
+        }
+    }
+
+    func earningsPeriodTitle(_ period: EarningsDisplayPeriod) -> String {
+        switch period {
+        case .day: text("Earned", "进账")
+        case .week: thisWeek
+        case .month: thisMonth
+        case .year: thisYear
         }
     }
 

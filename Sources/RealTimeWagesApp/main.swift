@@ -216,6 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let interval = model?.document.settings.displaySettings.refreshInterval ?? 1
         timer = Timer.scheduledTimer(withTimeInterval: max(interval, 1), repeats: true) { [weak self] _ in
             Task { @MainActor in
+                self?.model?.recordCompletedDailySnapshots()
                 self?.model?.refreshPartTimeDisplayIfNeeded()
                 self?.updateTitle()
                 self?.evaluateGoals()

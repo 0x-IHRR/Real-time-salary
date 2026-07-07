@@ -54,6 +54,7 @@ final class AppModel: ObservableObject {
             self.lastError = AppStrings(language: fallbackLanguage).loadSettingsFailed(error.localizedDescription)
         }
         migrateLocalizedDefaults()
+        recordCompletedDailySnapshots(upTo: Date())
         self.autosaveEnabled = true
         saveSilently()
     }
@@ -80,6 +81,10 @@ final class AppModel: ObservableObject {
 
     var currentBreakdown: EarningsBreakdown {
         breakdown(at: Date(), period: earningsDisplayPeriod)
+    }
+
+    var currentEarningsPeriodTitle: String {
+        strings.earningsPeriodTitle(earningsDisplayPeriod)
     }
 
     var isPartTimeTracking: Bool {
@@ -109,7 +114,7 @@ final class AppModel: ObservableObject {
 
     var statusTitle: String {
         let settings = document.settings.displaySettings
-        let amount = currentBreakdown.earnedToday
+        let amount = breakdown(at: Date(), period: .day).earnedToday
         let currency = document.settings.currencySettings.displayCurrency
         let amountText = formatter.format(amount: amount, currencyCode: currency, fractionDigits: settings.decimalPlaces)
         return menuBarTitleFormatter.title(amountText: amountText, settings: settings)
@@ -130,6 +135,23 @@ final class AppModel: ObservableObject {
             currencyCode: document.settings.currencySettings.displayCurrency,
             fractionDigits: document.settings.displaySettings.decimalPlaces
         )
+    }
+
+    var formattedYesterdayEarnings: String {
+        let currency = document.settings.currencySettings.displayCurrency
+        let date = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) ?? Date()
+        guard let amount = dailySnapshotAmount(on: date, currencyCode: currency) else {
+            return strings.yesterdayAmount("--")
+        }
+        let formatted = formatter.format(amount: amount, currencyCode: currency, fractionDigits: 2)
+        return strings.yesterdayAmount(formatted)
+    }
+
+    var formattedTotalEarnings: String {
+        let currency = document.settings.currencySettings.displayCurrency
+        let amount = totalEarnedAmount(at: Date(), currencyCode: currency)
+        let formatted = formatter.format(amount: amount, currencyCode: currency, fractionDigits: 2)
+        return strings.totalAmount(formatted)
     }
 
     var formattedHourlyRate: String {
@@ -278,6 +300,43 @@ final class AppModel: ObservableObject {
     func refreshPartTimeDisplayIfNeeded() {
         guard partTimeController.isRunning else { return }
         partTimeRevision += 1
+    }
+
+    func recordCompletedDailySnapshots(upTo date: Date = Date()) {
+        let todayStart = calendar.startOfDay(for: date)
+        guard let latestCompletedDay = calendar.date(byAdding: .day, value: -1, to: todayStart) else {
+            return
+        }
+
+        let startDay: Date
+        if let latestSnapshotKey = document.history.dailySnapshots.map(\.dateKey).max(),
+           let latestSnapshotDate = self.date(fromDateKey: latestSnapshotKey),
+           let nextUnrecordedDay = calendar.date(byAdding: .day, value: 1, to: latestSnapshotDate) {
+            startDay = nextUnrecordedDay
+        } else {
+            startDay = latestCompletedDay
+        }
+
+        guard startDay <= latestCompletedDay else { return }
+
+        var history = document.history
+        var cursor = startDay
+        while cursor <= latestCompletedDay {
+            let snapshot = DailySnapshot(
+                date: cursor,
+                earnedAmount: fullDayEarningAmount(on: cursor),
+                currency: document.settings.currencySettings.salaryCurrency,
+                recordedAt: date,
+                calendar: calendar
+            )
+            history.upsertDailySnapshot(snapshot)
+
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+            cursor = next
+        }
+
+        guard history != document.history else { return }
+        document.history = history
     }
 
     func refreshRates() {
@@ -500,6 +559,21 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func dailySnapshotAmount(on date: Date, currencyCode: String) -> Decimal? {
+        guard let snapshot = document.history.dailySnapshot(on: date, calendar: calendar) else {
+            return nil
+        }
+        return convertAmount(snapshot.earnedAmount, from: snapshot.currency, to: currencyCode)
+    }
+
+    private func totalEarnedAmount(at date: Date, currencyCode: String) -> Decimal {
+        let snapshotsTotal = document.history.dailySnapshots.reduce(Decimal(0)) { partial, snapshot in
+            partial + (convertAmount(snapshot.earnedAmount, from: snapshot.currency, to: currencyCode) ?? 0)
+        }
+        let today = convertedBreakdown(at: date, to: currencyCode)?.earnedToday ?? 0
+        return snapshotsTotal + today
+    }
+
     private func periodEarnedAmount(at date: Date, period: EarningsDisplayPeriod, currencyCode: String) -> Decimal? {
         let rawAmount = rawPeriodEarnedAmount(at: date, period: period)
         return convertAmount(
@@ -583,6 +657,12 @@ final class AppModel: ObservableObject {
         return NSDecimalNumber(decimal: amount)
             .dividing(by: NSDecimalNumber(value: divisor))
             .decimalValue
+    }
+
+    private func date(fromDateKey key: String) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
     private func refreshRatesIfNeeded() {

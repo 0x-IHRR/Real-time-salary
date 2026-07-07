@@ -21,6 +21,20 @@ public struct AppHistory: Codable, Equatable, Sendable {
     public var triggerIds: Set<String> {
         Set(goalTriggerRecords.flatMap { [$0.triggerId] + $0.representedTriggerIds })
     }
+
+    public func dailySnapshot(on date: Date, calendar: Calendar = .current) -> DailySnapshot? {
+        let key = DailySnapshot.dateKey(for: date, calendar: calendar)
+        return dailySnapshots.first { $0.dateKey == key }
+    }
+
+    public mutating func upsertDailySnapshot(_ snapshot: DailySnapshot) {
+        if let index = dailySnapshots.firstIndex(where: { $0.dateKey == snapshot.dateKey }) {
+            dailySnapshots[index] = snapshot
+        } else {
+            dailySnapshots.append(snapshot)
+        }
+        dailySnapshots.sort { $0.dateKey < $1.dateKey }
+    }
 }
 
 public struct GoalTriggerRecord: Codable, Equatable, Identifiable, Sendable {
@@ -79,5 +93,19 @@ public struct DailySnapshot: Codable, Equatable, Identifiable, Sendable {
         self.earnedAmount = earnedAmount
         self.currency = currency
         self.recordedAt = recordedAt
+    }
+
+    public init(date: Date, earnedAmount: Decimal, currency: String, recordedAt: Date, calendar: Calendar = .current) {
+        self.init(
+            dateKey: Self.dateKey(for: date, calendar: calendar),
+            earnedAmount: earnedAmount,
+            currency: currency,
+            recordedAt: recordedAt
+        )
+    }
+
+    public static func dateKey(for date: Date, calendar: Calendar = .current) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     }
 }
